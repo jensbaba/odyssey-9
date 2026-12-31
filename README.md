@@ -16,11 +16,14 @@ No build step. Serve the folder over HTTP, for example `npm start`, and open the
 | `src/world.js` | Ship, hull and Europa layout, collision, line of sight, pathfinding |
 | `src/sim.js` | Rules, Keys, abilities, endings. No rendering, runs on the host |
 | `src/ai.js` | Crew bots: perception, memory, trust, choices, Joe's schemes |
-| `src/view.js` | Three.js scene, character animation, photographs |
+| `src/view.js` | Three.js scene, camera hands, photographs |
+| `src/build.js`, `src/materials.js`, `src/post.js` | Rooms, painted textures, bloom and grading |
+| `src/animate.js` | Walking, gestures and hands for the crew, movement for the Keys |
 | `src/net.js` | Private rooms over PeerJS, host handover |
-| `src/ui.js`, `src/main.js`, `src/audio.js` | Interface, input and loop, synthesised sound |
+| `src/ui.js`, `src/icons.js`, `src/main.js` | Interface, icons, input and loop |
+| `src/audio.js` | Synthesised sound and the two recordings in `assets/audio` |
 | `assets/models` | One GLB per character. The five astronauts share a 17 bone skeleton |
 
 ## Credits
-Characters, Keys and Jupiter are adapted from [Jupiter 2011 incident](https://sketchfab.com/3d-models/jupiter-2011-incident-1715713a6ad24dccb801740a358b6d0d) by [MostafaHeshamOfficial](https://sketchfab.com/MostafaHeshamOfficial), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: split into separate models, hidden arms and backpacks rebuilt, CaseOh recoloured, simplified, skeletons added.
-Three.js and PeerJS are MIT licensed. Barlow Condensed uses the SIL Open Font License.
+Characters and Keys are adapted from [Jupiter 2011 incident](https://sketchfab.com/3d-models/jupiter-2011-incident-1715713a6ad24dccb801740a358b6d0d) by [MostafaHeshamOfficial](https://sketchfab.com/MostafaHeshamOfficial), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: split into separate models, hidden arms and backpacks rebuilt, CaseOh recoloured, simplified, skeletons added.
+Three.js and PeerJS are MIT licensed. B612 uses the SIL Open Font License.

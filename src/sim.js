@@ -13,7 +13,7 @@ export class Sim {
     if (saved) { this.s = saved; this.ev = []; return; }
     const { seed = Date.now() % 1e9, humans = [], diff = 1 } = opt;
     this.ev = [];
-    this.s = { seed, rs: seed | 0, t: 0, pt: 0, ph: 0, diff, p: {}, k: [], kid: 0, done: {}, prog: {}, doors: {}, vents: {}, loop: 0, entrance: null, noises: [], decoy: null, radio: null, sys: { o2: 0, relay: false }, stowed: null, launch: 0, lever: null, joeTurned: false, end: null, wait: 0, first: false, stats: {}, photos: [], cam: 'mateo', nextSpawn: 0, dark: 0, item: { o2a: 1, o2b: 1 } };
+    this.s = { seed, rs: seed | 0, t: 0, pt: 0, ph: 0, diff, p: {}, k: [], kid: 0, done: {}, prog: {}, doors: {}, vents: {}, loop: 0, entrance: null, noises: [], decoy: null, radio: null, sys: { o2: 0, relay: false }, stowed: null, launch: 0, lever: null, joeTurned: false, end: null, wait: 0, first: false, stats: {}, photos: [], cam: 'mateo', nextSpawn: 0, dark: 0, yell: null, item: { o2a: 1, o2b: 1 } };
     for (const r of ROLES) this.s.p[r] = { r, human: humans.includes(r), x: 0, z: 0, yaw: 0, pitch: 0, mv: 0, hp: 100, st: 'ok', bleed: 0, grab: 0, mash: 0, stam: 1, carry: null, gun: false, ammo: 260, film: 30, fire: false, cd: [0, 0, 0, 0, 0], light: true, crouch: false, busy: null, seen: 0, aboard: false, bash: 0, ai: null };
     this.enter(0);
   }
@@ -29,7 +29,7 @@ export class Sim {
     const l = this.pick(LINES[key][r]).replace('{r}', vars?.room ? ROOM[vars.room].name : ''), p = this.s.p[r];
     this.radio({ from: r, text: l, x: p.x, z: p.z, room: roomAt(p.x, p.z)?.id, key, fake: false });
   }
-  radio(m) { m.t = this.s.t; this.s.radio = m; this.emit('radio', { from: m.from, text: m.text }); for (const q of this.alive()) if (q.ai && q.r !== m.from) (q.ai.inbox ||= []).push(m); }
+  radio(m) { m.t = this.s.t; this.s.radio = m; this.emit('radio', { from: m.from, text: m.text, clip: m.clip }); for (const q of this.alive()) if (q.ai && q.r !== m.from) (q.ai.inbox ||= []).push(m); }
   noise(x, z, r, by) { this.s.noises.push({ x, z, r, by, t: this.s.t }); }
 
   enter(i) {
@@ -56,28 +56,28 @@ export class Sim {
       const st = STATION[id], d = dist(p, st); if (d > 1.7) continue; const t = this.taskAt(p.r, id);
       if (t) { if (t.kind === 'launch' && !this.canLaunch(p)) { o.push({ id, text: this.launchBlock(), no: 1, d }); continue; } if (t.kind === 'carry' && (p.carry || !s.item[t.item])) continue; o.push({ id, text: t.text, dur: t.dur * (t.best && t.best === p.r ? (t.id === 'x3' ? .25 : .6) : 1), kind: p.human && t.kind !== 'carry' && t.kind !== 'launch' ? t.kind : 'hold', task: t.id, d }); continue; }
       if (!this.hot) continue;
-      if (id === 'load' && (p.carry === 'o2a' || p.carry === 'o2b')) o.push({ id, text: 'Load the oxygen canister', dur: 2, kind: 'hold', d });
+      if (id === 'load' && (p.carry === 'o2a' || p.carry === 'o2b')) o.push({ id, text: 'Load oxygen', dur: 2, kind: 'hold', d });
       else if (id === 'stow' && p.carry === 'keycase') o.push({ id, text: 'Hide the case', dur: 2, kind: 'hold', d });
-      else if (id === 'stow' && s.stowed && p.r !== 'joe') o.push({ id, text: 'Inspect the stowage', dur: 3, kind: 'hold', d });
-      else if (id === 'gun' && p.r === 'case' && !p.gun && s.pt + (s.ph > 4 ? 999 : 0) > 300) o.push({ id, text: 'Take the Gatling gun', dur: 2, kind: 'hold', d });
-      else if (id === 'sample' && p.r === 'joe' && !p.carry && !s.stowed) o.push({ id, text: 'Take a specimen case', dur: 2, kind: 'hold', d });
-      else if (id === 'medcab' && p.hp < 95) o.push({ id, text: 'Treat your wounds', dur: 3, kind: 'hold', d });
-      else if (id === 'cams' && p.r !== 'speed') o.push({ id, text: 'Look at the cameras', dur: .1, kind: 'cams', d });
-      else if (id === 'lever' && s.launch > 0 && !s.sys.relay) o.push({ id, text: s.lever ? 'Take over the lever' : 'Hold the clamp lever (you will stay behind)', dur: 1, kind: 'hold', d });
+      else if (id === 'stow' && s.stowed && p.r !== 'joe') o.push({ id, text: 'Search the hatch', dur: 3, kind: 'hold', d });
+      else if (id === 'gun' && p.r === 'case' && !p.gun && s.pt + (s.ph > 4 ? 999 : 0) > 165) o.push({ id, text: 'Take the gun', dur: 2, kind: 'hold', d });
+      else if (id === 'sample' && p.r === 'joe' && !p.carry && !s.stowed) o.push({ id, text: 'Take a case', dur: 2, kind: 'hold', d });
+      else if (id === 'medcab' && p.hp < 95) o.push({ id, text: 'Heal', dur: 3, kind: 'hold', d });
+      else if (id === 'cams' && p.r !== 'speed') o.push({ id, text: 'Watch cameras', dur: .1, kind: 'cams', d });
+      else if (id === 'lever' && s.launch > 0 && !s.sys.relay) o.push({ id, text: s.lever ? 'Take over the lever' : 'Hold the lever (you stay behind)', dur: 1, kind: 'hold', d });
     }
     return o.sort((a, b) => a.d - b.d);
   }
   seats() { return 3 + this.s.sys.o2; }
   aboard() { return this.alive().filter(p => roomAt(p.x, p.z)?.id === 'craft'); }
   canLaunch() { return this.phase.id === 'evac' && !this.s.launch && this.aboard().length <= this.seats(); }
-  launchBlock() { return this.s.launch ? 'Launch sequence running' : `Oxygen for ${this.seats()}, ${this.aboard().length} aboard. Load a canister or someone gets out`; }
+  launchBlock() { return this.s.launch ? 'Launching' : `${this.aboard().length} aboard, oxygen for ${this.seats()}`; }
   finish(p, id) {
     const s = this.s, opt = this.options(p).find(o => o.id === id && !o.no); if (!opt) return;
     if (id.startsWith('p:')) { const q = s.p[id.slice(2)]; q.st = 'ok'; q.hp = 45; q.bleed = 0; this.stat(p.r, 'revives'); this.emit('revive', { r: q.r, by: p.r }); return; }
     if (opt.task) return this.complete(this.phase.tasks.find(t => t.id === opt.task), p);
-    if (id === 'load') { p.carry = null; s.sys.o2++; this.emit('note', { text: `Oxygen loaded. Seats: ${this.seats()}` }); }
+    if (id === 'load') { p.carry = null; s.sys.o2++; this.emit('note', { text: `Oxygen for ${this.seats()}` }); }
     else if (id === 'stow' && p.carry === 'keycase') { p.carry = null; s.stowed = { t: s.t }; this.emit('stow', { to: 'joe' }); }
-    else if (id === 'stow') { s.stowed = null; this.stat(p.r, 'found'); this.emit('note', { text: `${INFO[p.r].short} found a living Key in the stowage and ejected it` }); for (const q of this.alive()) if (q.ai && q.r !== 'joe') q.ai.trust.joe = 0; if (s.p.joe.ai) s.p.joe.ai.caught = true; }
+    else if (id === 'stow') { s.stowed = null; this.stat(p.r, 'found'); this.emit('note', { text: `${INFO[p.r].short} found a Key in the hatch and ejected it` }); for (const q of this.alive()) if (q.ai && q.r !== 'joe') q.ai.trust.joe = 0; if (s.p.joe.ai) s.p.joe.ai.caught = true; }
     else if (id === 'gun') this.fx('gun', p); else if (id === 'sample') this.fx('case', p);
     else if (id === 'medcab') p.hp = 100;
     else if (id === 'lever') { s.lever = p.r; this.say(p.r, 'stay'); if (p.r === 'mateo') this.giveCamera(true); }
@@ -87,13 +87,13 @@ export class Sim {
     if (t.kind === 'photo' || t.kind === 'group') this.photo(t.shot, p);
     if (t.kind === 'carry' && p) { p.carry = t.item; s.item[t.item] = 0; }
     if (t.fx) this.fx(t.fx, p);
-    if (t.id === 'x4') { s.sys.relay = true; this.emit('note', { text: 'Automatic clamp release repaired. Nobody has to stay behind' }); }
-    if (t.id === 'x7') { s.launch = 14; this.emit('launching'); this.emit('note', { text: s.sys.relay ? 'Launch in 14 seconds' : 'Launch in 14 seconds. Someone must hold the clamp lever' }); }
+    if (t.id === 'x4') { s.sys.relay = true; this.emit('note', { text: 'Clamp relay fixed. Nobody has to stay' }); }
+    if (t.id === 'x7') { s.launch = 14; this.emit('launching'); this.emit('note', { text: s.sys.relay ? 'Launch in 14' : 'Launch in 14. Someone has to hold the lever' }); }
     this.emit('task', { id: t.id, by: p?.r, secret: t.secret });
   }
   fx(k, p) {
     const s = this.s;
-    if (k === 'gun') { s.p.case.gun = true; this.emit('note', { text: 'Case has the Gatling gun', to: 'case' }); }
+    if (k === 'gun') { s.p.case.gun = true; this.emit('note', { text: 'You have the gun', to: 'case' }); }
     if (k === 'case' && p) p.carry = 'case';
     if (k === 'locker' || k === 'knock') this.emit(k);
     if (k === 'entrance') { const v = p?.ai ? this.pick(VENTS.filter(v => !['bridge', 'bay'].includes(v.room))).id : 'v10'; this.openEntrance(v); }
@@ -124,42 +124,42 @@ export class Sim {
     if (a === 'jump') return;
     if (p.st !== 'ok') return false;
     if (a === 'bash') { if (p.bash > s.t || p.grab) return; p.bash = s.t + 1.6; this.emit('bash', { r }); for (const k of s.k) if (dist(p, k) < 2 && angDiff(p.yaw, angTo(p, k)) < 1.1) { this.stun(k, 1.1); k.hp -= 12; } for (const q of this.alive()) if (q.grab && dist(p, q) < 2.2) { const k = s.k.find(k => k.id === q.grab); if (k) this.stun(k, 1.5); q.grab = 0; } return true; }
-    if (a === 'ping') { this.radio({ from: r, text: x === 'help' ? 'I need help here!' : x === 'key' ? 'Key here!' : x === 'go' ? 'Get to the escape bay!' : 'All clear here.', x: p.x, z: p.z, room: roomAt(p.x, p.z)?.id, key: x === 'help' ? 'help' : x === 'key' ? 'sight' : x === 'go' ? 'board' : 'ok', fake: false }); return true; }
+    if (a === 'ping') { this.radio({ from: r, text: x === 'help' ? 'I need help.' : x === 'key' ? 'Key here.' : x === 'go' ? 'Get to the escape bay.' : 'Clear here.', x: p.x, z: p.z, room: roomAt(p.x, p.z)?.id, key: x === 'help' ? 'help' : x === 'key' ? 'sight' : x === 'go' ? 'board' : 'ok', fake: false }); return true; }
     if (a === 'ab') return this.ability(p, x.i, x.arg);
     return false;
   }
   ability(p, i, arg) {
     const s = this.s; if (p.grab || p.cd[i] > s.t) return false; const cd = n => { p.cd[i] = s.t + n; return true; }, tell = text => { this.emit('note', { text, to: p.r }); return false; };
     if (p.r === 'mateo') {
-      if (i === 1) return this.giveCamera() || tell('Case is not close enough');
+      if (i === 1) return this.giveCamera() || tell('Case is too far away');
       if (s.cam !== 'mateo' || p.film <= 0) return tell('No film left'); p.film--; this.emit('flash', { r: p.r, x: p.x, z: p.z, yaw: p.yaw });
       for (const k of s.k) if (dist(p, k) < 10 && angDiff(p.yaw, angTo(p, k)) < .7 && sight(p.x, p.z, k.x, k.z, this.shut())) { if (k.mimic) this.expose(k, p.r); k.hidden = false; this.stun(k, 3.4); this.stat('mateo', 'flashed'); } return cd(5);
     }
     if (p.r === 'case' && i === 0) {
       let best = null, bs = .5; for (const q of [...this.alive().filter(q => q !== p), ...s.k]) { const d = dist(p, q); if (d > 15 || d < 1.6) continue; const a = angDiff(p.yaw, angTo(p, q)); if (a < bs && sight(p.x, p.z, q.x, q.z, this.shut())) { bs = a; best = q; } }
-      if (arg && s.p[arg]) best = s.p[arg]; if (!best) return tell('Aim the winch at a crewmate or a Key'); if (best.r) { if (best.grab) { const k = s.k.find(k => k.id === best.grab); if (k) this.stun(k, 2); best.grab = 0; } best.busy = null; this.stat('case', 'winched'); } else this.stun(best, 1.4);
+      if (arg && s.p[arg]) best = s.p[arg]; if (!best) return tell('No target'); if (best.r) { if (best.grab) { const k = s.k.find(k => k.id === best.grab); if (k) this.stun(k, 2); best.grab = 0; } best.busy = null; this.stat('case', 'winched'); } else this.stun(best, 1.4);
       const d = dist(p, best), f = 1.2 / d; best.pull = { x: p.x + (best.x - p.x) * f, z: p.z + (best.z - p.z) * f, t: .5 }; this.emit('winch', { a: p.r, x: best.x, z: best.z }); return cd(11);
     }
     if (p.r === 'joe') {
-      if (!this.hot) return tell('Not yet. Wait for August 29');
-      if (i === 0) { s.loop = s.t + 35; this.emit('note', { text: 'Cameras looped for 35 seconds', to: 'joe' }); return cd(40); }
-      if (i === 1) { const R = ROOM[arg]; if (!R) return false; let n = 0; for (const k of s.k) if (!['chase', 'latched', 'stunned'].includes(k.st)) { this.goto(k, (R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2); k.st = 'lured'; n++; } this.emit('note', { text: n ? `${n} Keys are moving to ${R.name}` : 'No Key is listening', to: 'joe' }); return cd(25); }
+      if (!this.hot) return tell('Not yet');
+      if (i === 0) { s.loop = s.t + 35; this.emit('note', { text: 'Cameras looped, 35 s', to: 'joe' }); return cd(40); }
+      if (i === 1) { const R = ROOM[arg]; if (!R) return false; let n = 0; for (const k of s.k) if (!['chase', 'latched', 'stunned'].includes(k.st)) { this.goto(k, (R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2); k.st = 'lured'; n++; } this.emit('note', { text: n ? `${n} Keys to ${R.name}` : 'No Keys around', to: 'joe' }); return cd(25); }
       if (i === 2) { const [r, room] = arg || []; if (!s.p[r] || !ROOM[room]) return false; const R = ROOM[room]; this.radio({ from: r, text: this.pick(LINES.fake[r]).replace('{r}', R.name), x: (R.x0 + R.x1) / 2, z: (R.z0 + R.z1) / 2, room, key: 'help', fake: true }); return cd(30); }
-      if (i === 3) { if (p.carry !== 'case') return tell('You need an empty specimen case from Cargo'); const k = s.k.filter(k => dist(k, p) < 2.6 && !k.mimic).sort((a, b) => dist(a, p) - dist(b, p))[0]; if (!k) return tell('Get closer to a Key'); this.noise(p.x, p.z, 14, 'joe'); if (k.st !== 'stunned' && this.rnd() < .3) { this.stun(k, 1.2); p.cd[3] = s.t + 7; this.emit('bang', { x: k.x, z: k.z }); return tell('It slipped out. Stunned Keys are easier'); } s.k = s.k.filter(q => q !== k); for (const q of ROLES) if (s.p[q].grab === k.id) s.p[q].grab = 0; p.carry = 'keycase'; this.emit('note', { text: 'The case is moving. Hide it in the escape craft', to: 'joe' }); return cd(6); }
+      if (i === 3) { if (p.carry !== 'case') return tell('You need a case from Cargo'); const k = s.k.filter(k => dist(k, p) < 2.6 && !k.mimic).sort((a, b) => dist(a, p) - dist(b, p))[0]; if (!k) return tell('Get closer to a Key'); this.noise(p.x, p.z, 14, 'joe'); if (k.st !== 'stunned' && this.rnd() < .3) { this.stun(k, 1.2); p.cd[3] = s.t + 7; this.emit('bang', { x: k.x, z: k.z }); return tell('It got out. Stun it first'); } s.k = s.k.filter(q => q !== k); for (const q of ROLES) if (s.p[q].grab === k.id) s.p[q].grab = 0; p.carry = 'keycase'; this.emit('note', { text: 'Hide the case in the craft', to: 'joe' }); return cd(6); }
     }
     if (p.r === 'speed') {
       if (i === 1 && VENT[arg]) { s.vents[arg] = s.t + 45; this.emit('seal', { v: arg }); return cd(9); }
       if (i === 2 && DOOR[arg]) { if (this.alive().some(q => dist(q, DOOR[arg]) < 1)) return tell('Someone is in the doorway'); s.doors[arg] = s.t + 20; this.emit('lock', { d: arg }); return cd(9); }
     }
     if (p.r === 'kreek') {
-      if (i === 0) { const m = s.radio; if (!m || s.t - m.t > 40) return tell('No recent radio call'); this.emit('note', { text: m.fake ? `FAKE: that was not ${INFO[m.from].short}` : `Verified: that was ${INFO[m.from].short}` }); for (const q of this.alive()) if (q.ai && m.fake) q.ai.fakeTold = m.t; if (m.fake) this.stat('kreek', 'fakes'); return cd(10); }
+      if (i === 0) { const m = s.radio; if (!m || s.t - m.t > 40) return tell('No recent radio call'); this.emit('note', { text: m.fake ? `Fake. That was not ${INFO[m.from].short}` : `Real. That was ${INFO[m.from].short}` }); for (const q of this.alive()) if (q.ai && m.fake) q.ai.fakeTold = m.t; if (m.fake) this.stat('kreek', 'fakes'); return cd(10); }
       if (i === 1) { const o = { x: p.x, z: p.z }; slide(o, -Math.sin(p.yaw) * 7, -Math.cos(p.yaw) * 7, .3, this.shut()); s.decoy = { x: o.x, z: o.z, t: s.t + 11 }; this.emit('decoy', s.decoy); return cd(18); }
     }
     return false;
   }
 
   // ---- Keys --------------------------------------------------------------
-  spawnAt(x, z, kind, hidden = false) { const s = this.s; s.k.push({ id: ++s.kid, kind, x, z, yaw: 0, hp: 100, st: 'roam', path: null, tgt: null, last: null, hidden, mimic: null, until: 0, bite: 0, re: 0, vent: null }); return s.k.at(-1); }
+  spawnAt(x, z, kind, hidden = false) { const s = this.s; s.k.push({ id: ++s.kid, kind, x, z, yaw: 0, hp: 100, st: 'roam', path: null, tgt: null, last: null, hidden, mimic: null, until: 0, bite: 0, re: 0, vent: null, tm: ['rusher', 'stalker', 'ambusher'][Math.floor(this.rnd() * 3)], g: this.rnd() * 9, wait: 0 }); return s.k.at(-1); }
   spawn() {
     const s = this.s, open = VENTS.filter(v => !(s.vents[v.id] > s.t)), far = open.filter(v => !this.alive().some(p => dist(p, v) < 7 && sight(p.x, p.z, v.x, v.z))), v = s.k.length || !s.entrance ? this.pick(far.length ? far : VENTS) : VENT[s.entrance];
     const kind = [0, 1, 2][Math.floor(this.rnd() * 3)], k = this.spawnAt(v.x, v.z, kind, this.rnd() < .4);
@@ -184,8 +184,9 @@ export class Sim {
     k.re -= dt;
     if (k.re <= 0) {
       k.re = .25 + this.rnd() * .15; let best = null, bv = 0;
-      for (const p of prey) { const d = dist(k, p), R = (p.crouch ? 6 : 11) + (p.light ? 4 : 0) - (s.dark > .5 ? 2 : 0); if (d > R || (angDiff(k.yaw, angTo(k, p)) > 1.35 && d > 2.2) || !sight(k.x, k.z, p.x, p.z, shut)) continue; let v = 2 - d / R; if (s.ph === 4 && s.pt > 390 && p.r === 'mateo') v += 1; if (k.tgt === p.r) v += .5; if (v > bv) { bv = v; best = p; } }
-      if (best) { if (k.st !== 'chase' && !k.mimic) this.emit('hunt', { r: best.r, x: k.x, z: k.z }); k.st = 'chase'; k.tgt = best.r; k.last = { x: best.x, z: best.z, t: s.t }; k.hidden = false; }
+      for (const p of prey) { const d = dist(k, p), R = (p.crouch ? 6 : 11) + (p.light ? 4 : 0) - (s.dark > .5 ? 2 : 0); if (d > R || (angDiff(k.yaw, angTo(k, p)) > 1.35 && d > 2.2) || !sight(k.x, k.z, p.x, p.z, shut)) continue; let v = 2 - d / R; if (s.ph === 4 && s.pt > 230 && p.r === 'mateo') v += 1; if (k.tgt === p.r) v += .5; if (v > bv) { bv = v; best = p; } }
+      const aware = best && (angDiff(best.yaw, angTo(best, k)) < 1.1 || dist(k, best) < 3.4); if (best && k.tm === 'stalker' && !k.mimic && s.ph !== 3 && !aware && k.st !== 'chase' && s.t < (k.sneak ||= s.t + 9 + this.rnd() * 6)) { k.st = 'stalk'; k.last = { x: best.x, z: best.z, t: s.t }; this.goto(k, best.x, best.z); return; }
+      if (best) { k.sneak = 0; k.wait = 0; if (k.st !== 'chase' && !k.mimic) this.emit('hunt', { r: best.r, x: k.x, z: k.z }); k.st = 'chase'; k.tgt = best.r; k.last = { x: best.x, z: best.z, t: s.t }; k.hidden = false; }
       else if (k.st === 'chase' && s.t - (k.last?.t || 0) > (k.kind === 0 ? 5 : 3)) { k.st = 'search'; k.until = s.t + 6; k.tgt = null; k.path = null; }
       if (k.st !== 'chase') {
         const d = s.decoy && s.decoy.t > s.t && dist(k, s.decoy) < 24 ? s.decoy : null, n = d || s.noises.filter(n => dist(k, n) < n.r * (k.kind === 1 ? 1.7 : 1) && (n.by !== 'joe' || s.joeTurned)).at(-1);
@@ -196,7 +197,7 @@ export class Sim {
         if (k.st === 'invest' || k.st === 'lured') { k.st = 'search'; k.until = s.t + 5; }
         if (k.st === 'search' && s.t < k.until) { const a = this.rnd() * 6.28, r = 2 + this.rnd() * 4, x = k.x + Math.cos(a) * r, z = k.z + Math.sin(a) * r; if (walk(x, z)) this.goto(k, x, z); }
         else { // the pack drifts toward pressure that is too low and away from crew who already suffered
-          k.st = 'roam'; const pr = [...prey].sort((a, b) => (b.hp + (s.t - b.seen)) - (a.hp + (s.t - a.seen)))[0], v = VENTS.find(v => dist(k, v) < 1.2);
+          k.st = 'roam'; if (k.tm === 'ambusher' && !k.mimic && s.ph !== 3 && s.t > (k.rest || 0) && this.rnd() < .5) { k.wait = s.t + 5 + this.rnd() * 8; k.rest = k.wait + 14; if (this.rnd() < .6 && !prey.some(p => dist(p, k) < 12)) k.hidden = true; return; } const pr = [...prey].sort((a, b) => (b.hp + (s.t - b.seen)) - (a.hp + (s.t - a.seen)))[0], v = VENTS.find(v => dist(k, v) < 1.2);
           if (zoneOf(k.x) === 'ship') { if (v && this.rnd() < .4) { const o = VENTS.filter(w => w !== v && !(s.vents[w.id] > s.t)); if (o.length && !(s.vents[v.id] > s.t)) { const w = pr && this.rnd() < .5 ? o.sort((a, b) => dist(a, pr) - dist(b, pr))[1] : this.pick(o); k.x = w.x; k.z = w.z; this.emit('ventnoise', { x: w.x, z: w.z }); return; } }
             const bias = this.rnd() < (s.ph === 6 ? .45 : .25) && pr, R = bias ? roomAt(pr.x, pr.z) : this.pick(ROOMS.filter(r => r.zone === 'ship' && r.id !== 'craft')); if (R) this.goto(k, R.x0 + .8 + this.rnd() * (R.x1 - R.x0 - 1.6), R.z0 + .8 + this.rnd() * (R.z1 - R.z0 - 1.6)); }
           else if (pr) this.goto(k, pr.x, pr.z);
@@ -205,7 +206,8 @@ export class Sim {
     }
     const chase = k.st === 'chase', p = chase && s.p[k.tgt];
     let sp = chase ? (k.kind === 0 ? 4.15 : 3.7) : k.st === 'invest' || k.st === 'lured' ? 2.8 : 1.7; if (k.mimic) sp = chase && dist(k, p) > 3 ? 2.6 : sp; if (s.ph === 3) sp *= .82; sp *= .9 + s.diff * .1;
-    const goal = chase && dist(k, p) < 3 && sight(k.x, k.z, p.x, p.z, shut) ? [p.x, p.z] : k.path?.[0];
+    if (k.st === 'stalk') sp = 1.55; else if (chase) sp *= 1 + Math.sin(s.t * 2.1 + k.g) * (k.tm === 'rusher' ? .2 : .1); else sp *= .75 + .5 * Math.abs(Math.sin(s.t * .9 + k.g)); if (k.st === 'roam' && s.t < k.wait) sp = 0;
+    const goal = !sp ? null : chase && dist(k, p) < 3 && sight(k.x, k.z, p.x, p.z, shut) ? [p.x, p.z] : k.path?.[0];
     if (goal) { const dx = goal[0] - k.x, dz = goal[1] - k.z, d = Math.hypot(dx, dz); if (d < .25) k.path?.shift(); else if (!(chase && dist(k, p) < .75)) { const ox = k.x, oz = k.z; k.yaw = Math.atan2(-dx, -dz); slide(k, dx / d * sp * dt, dz / d * sp * dt, .28, shut); if (Math.hypot(k.x - ox, k.z - oz) < sp * dt * .2) { const door = DOORS.find(q => shut.has(q.id) && dist(q, k) < 1.3); if (door) { s.doors[door.id] -= dt * 2.2; if (this.rnd() < dt * 2) this.emit('bang', { x: door.x, z: door.z }); } else if (this.rnd() < dt * 2) k.path = null; } } }
     if (chase && dist(k, p) < 1.05 && k.bite <= 0) {
       if (k.mimic) this.expose(k); k.bite = 1.25; p.seen = s.t; const lone = !this.alive().some(q => q !== p && q.st === 'ok' && dist(q, p) < 5);
@@ -215,7 +217,7 @@ export class Sim {
 
   // ---- main step ---------------------------------------------------------
   tick(dt) {
-    const s = this.s; if (s.end) return; s.t += dt; s.pt += dt; const ph = this.phase;
+    const s = this.s; if (s.end) return; s.t += dt; s.pt += dt; const ph = this.phase; this.yell(dt);
     s.noises = s.noises.filter(n => s.t - n.t < 1.2);
     for (const o of [...ROLES.map(r => s.p[r]), ...s.k]) if (o.pull) { const q = o.pull, f = Math.min(1, dt / q.t); o.x += (q.x - o.x) * f; o.z += (q.z - o.z) * f; q.t -= dt; if (q.t <= 0) o.pull = null; }
     for (const r of ROLES) {
@@ -236,12 +238,18 @@ export class Sim {
     }
     this.chapter(ph, dt);
   }
+  // Case shouts once, at most twice a mission, a moment into a real chase
+  yell(dt) {
+    const s = this.s, p = s.p.case, y = s.yell ||= { left: this.rnd() < .5 ? 2 : 1, next: 0, hold: 0, need: .8 + this.rnd() * 3 }; if (!y.left || !this.hot || s.ph === 5 || s.t < y.next || p.st !== 'ok') return;
+    if (!s.k.some(k => !k.mimic && k.tgt === 'case' && (k.st === 'chase' || k.st === 'latched') && dist(k, p) < 9)) { y.hold = 0; return; }
+    if ((y.hold += dt) < y.need) return; y.left--; y.hold = 0; y.next = s.t + 80 + this.rnd() * 70; y.need = .8 + this.rnd() * 3; this.radio({ from: 'case', text: 'Help! The keys are chasing me!', clip: 'help', x: p.x, z: p.z, room: roomAt(p.x, p.z)?.id, key: 'help', fake: false });
+  }
   chapter(ph, dt) {
     const s = this.s;
     if (ph.id === 'breach') {
-      const min = s.pt * 2 / 60; // minutes after 07:13
-      if (s.pt > 60 && !s.entrance) { if (s.pt > 240) { this.complete(ph.tasks.find(t => t.id === 'b9')); } }
-      if (min > 10 && !s.first) { s.first = true; while (s.k.length < 2) this.spawn(); this.emit('note', { text: 'Motion alert. Check the cameras' }); this.say('speed', 'noise'); }
+      const min = s.pt * ph.clock[1] / 60; // minutes after 07:13
+      if (s.pt > 35 && !s.entrance) { if (s.pt > 130) { this.complete(ph.tasks.find(t => t.id === 'b9')); } }
+      if (min > 10 && !s.first) { s.first = true; while (s.k.length < 2) this.spawn(); this.emit('note', { text: 'Motion alert' }); this.say('speed', 'noise'); }
       if (min > 13 && s.k.length < 3 && s.t > s.nextSpawn) { s.nextSpawn = s.t + 12; this.spawn(); }
       if (s.pt > ph.max) this.next(); return;
     }
@@ -251,7 +259,7 @@ export class Sim {
       if (s.pt > 130 && !s.joeTurned) { s.joeTurned = true; this.emit('turned'); }
       if (s.launch > 0) {
         s.launch -= dt; if (!s.sys.relay && s.lever && (s.p[s.lever].st !== 'ok' || dist(s.p[s.lever], STATION.lever) > 2)) s.lever = null;
-        if (s.launch <= 0) { if (s.sys.relay || s.lever) return this.end(true); s.launch = 5; if (s.t - (s.leverNote || -99) > 9) { s.leverNote = s.t; this.emit('note', { text: 'Clamps are still closed. Someone must hold the lever' }); } }
+        if (s.launch <= 0) { if (s.sys.relay || s.lever) return this.end(true); s.launch = 5; if (s.t - (s.leverNote || -99) > 9) { s.leverNote = s.t; this.emit('note', { text: 'Clamps closed. Hold the lever' }); } }
       }
       if (s.pt > ph.max) return this.end(false);
       if (!this.alive().some(p => p.st === 'ok')) return this.end(false); return;
