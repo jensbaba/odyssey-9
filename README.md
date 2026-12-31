@@ -31,3 +31,6 @@ Three.js and PeerJS are MIT licensed. B612 uses the SIL Open Font License.
 
 ## Closing film
 Every mission ends with a film cut to the song (`src/outro.js`, marks in `MARK`). Mateo home: `song-music.mp3`. Mateo not home: `song-lyrics.mp3`, vocals alone until 13 s. Name, titles and credits are in `src/story.js` (`MAKER`, `PLATES`, `CREDITS`).
+
+## Music
+`lobby.mp3` plays in the menus, `tension.mp3` during chases, gunfire, faults and the evacuation. Loop points are in `LOOPS` in `src/audio.js`; what counts as danger is `suspense` in `src/main.js`.
