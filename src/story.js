@@ -80,6 +80,10 @@ export const FILES = [
   ['2018', 'KREEK-1', 'A solo pilot named Kreek samples the clouds of Jupiter. His navigation keeps telling him to turn.'],
   ['2026', 'Eleven seconds', 'A calm voice that sounds like Case says: I am still out here. Behind it, the alarm of the escape bay. That alarm ended for Case when the craft left.'],
 ];
+// The closing film
+export const MAKER = 'jensbaba';
+export const PLATES = [['cordelia', 'December 16, 1977', 'Something chants outside the wreck'], ['battery', 'April 23, 1978', 'First flight on a GUBBY battery'], ['crew', 'Before the launch', 'They told Joe the crew was full'], ['locker', 'March 23, 2011', 'Nobody opened the locker'], ['chosen', 'August 27, 2011', 'It repeated one name all night'], ['twins', 'August 29, 2011', 'There are two of them'], ['eleven', 'Eleven seconds', 'I am still out here']];
+export const CREDITS = [['A game by', MAKER], ['Mateo O. Algo', 'Photographer'], ['CaseOh', 'Rescue'], ['Joe Bartolozzi', 'Payload'], ['IShowSpeed', 'Engineer'], ['KreekCraft', 'Pilot'], ['Voice on Earth', 'Jynxzi'], ['Song', 'The Jupiter 2011 Incident Soundtrack'], ['Characters', 'MostafaHeshamOfficial, CC BY 4.0'], ['Story', 'After the Jupiter 2011 meme'], ['', 'Fan made fiction']];
 export const ENDINGS = {
   extra: ['One too many', 'The craft came home with a copy in it.'],
   oalgo: ['O Algo', 'Mateo held the lever. Case brought the camera home.'], rescue: ['Full rescue', 'All five came back.'], betrayal: ['Betrayal', 'One of the cases was breathing.'],

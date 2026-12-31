@@ -194,7 +194,7 @@ export class Sim {
   key(k, dt) {
     const s = this.s, shut = this.shut(); k.bite -= dt; if (k.st === 'omen') return omen(this, k, dt);
     if (k.pull) return;
-    if (k.hp <= 0) { this.emit('kill', { x: k.x, z: k.z }); k.st = 'dead'; for (const r of ROLES) if (s.p[r].grab === k.id) s.p[r].grab = 0; return; }
+    if (k.hp <= 0) { this.emit('kill', { x: k.x, z: k.z }); k.st = 'dead'; if ((s.fallen ||= []).push({ x: +k.x.toFixed(1), z: +k.z.toFixed(1), kind: k.kind }) > 10) s.fallen.shift(); for (const r of ROLES) if (s.p[r].grab === k.id) s.p[r].grab = 0; return; }
     if (k.st === 'stunned') { if (s.t > k.until) k.st = k.tgt ? 'chase' : 'roam'; else return; }
     const prey = this.alive().filter(p => p.st === 'ok' && zoneOf(p.x) === zoneOf(k.x) && (p.r !== 'joe' || s.joeTurned || s.ph === 3) && s.lever !== p.r);
     if (k.st === 'latched') { const p = s.p[k.tgt]; if (!p || p.grab !== k.id || p.st !== 'ok') { k.st = 'roam'; k.tgt = null; } else { k.x = p.x - Math.sin(p.yaw) * .55; k.z = p.z - Math.cos(p.yaw) * .55; k.yaw = p.yaw + Math.PI; if (k.bite <= 0) { k.bite = .8; this.hurt(p, 4, k); } } return; }
