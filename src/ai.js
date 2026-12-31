@@ -20,14 +20,14 @@ function perceive(S, p, a, shut) {
   const R = s.dark > .5 ? 10 : 17; a.watch = [];
   for (const r of ROLES) { const q = s.p[r]; if (q === p || q.st === 'dead' || !sees(q, R)) continue; a.saw[r] = { x: q.x, z: q.z, t: T, st: q.st, grab: !!q.grab }; if (q.st === 'ok') a.watch.push(r); }
   for (const k of s.k) {
-    if (!sees(k, k.hidden ? 4 : R)) continue;
+    if (k.st === 'omen') continue; if (!sees(k, k.hidden ? 4 : R)) continue;
     if (k.mimic && !a.known[k.id]) { // a duplicate: does the story add up?
       const real = a.saw[k.mimic], d = dist(p, k); let doubt = k.mimic === p.r ? 1 : 0;
-      if (real) { const el = T - real.t, gap = dist(real, k); if (el < .4 && gap > 1.5) doubt = 1; else if (gap > 4.8 * el + 3) doubt = .8; }
-      doubt = Math.max(doubt, d < 6 ? .05 * a.skill : .01); if (k.st === 'chase' && d < 3) doubt += .15;
-      if (S.rnd() < doubt) { a.known[k.id] = 1; talk(S, p, 'mimic', 2); } else { a.saw[k.mimic] = { x: k.x, z: k.z, t: T, st: 'ok' }; a.lure = k.id; continue; }
+      if (real) { const el = T - real.t, gap = dist(real, k); if (el < .4 && gap > 1.5) doubt = k.calm ? .12 : 1; else if (gap > 4.8 * el + 3) doubt = k.calm ? .06 : .8; }
+      doubt = Math.max(doubt, d < 6 ? (k.calm ? .0015 : .05) * a.skill + (a.wary > T ? .004 : 0) : k.calm ? 0 : .01); if (k.st === 'chase' && d < 3) doubt += .15;
+      if (k.calm) doubt *= .3; if (S.rnd() < doubt) { a.known[k.id] = 1; talk(S, p, 'mimic', 2); } else { a.saw[k.mimic] = { x: k.x, z: k.z, t: T, st: 'ok' }; a.lure = k.id; continue; }
     }
-    const fresh = !a.keys[k.id] || T - a.keys[k.id].t > 6; a.keys[k.id] = { x: k.x, z: k.z, t: T, st: k.st, live: true };
+    const fresh = !a.keys[k.id] || T - a.keys[k.id].t > 6; a.keys[k.id] = { x: k.x, z: k.z, t: T, st: k.mimic && k.calm ? 'calm' : k.st, live: true };
     if (fresh) { a.react = T + (.15 + (1 - a.calm) * .5) * (.6 + S.rnd()); if (p.r !== 'joe' || s.joeTurned) { talk(S, p, 'sight', 9); if (dist(p, k) < 8 && S.rnd() < .3 * (1.3 - a.calm)) { a.freeze = T + .35 + S.rnd() * .6; ge(S, p, 'startle'); } else if (S.rnd() < .5) ge(S, p, 'point'); } }
     // a Key that walks straight past Joe is evidence
     if (p.r !== 'joe' && !s.joeTurned && a.watch.includes('joe') && dist(k, s.p.joe) < 3.5 && k.st !== 'chase' && k.st !== 'latched') suspect(S, p, .025);
@@ -51,7 +51,7 @@ function listen(S, p, a) {
 // ---- options: every one returns { s: score, id, go, st, run, ... } --------
 function options(S, p, a) {
   const s = S.s, T = s.t, o = [], ev = S.phase.id === 'evac', left = 360 - s.pt, joe = p.r === 'joe', safe = joe && !s.joeTurned && s.ph !== 3, add = (id, sc, x) => o.push({ id, s: sc, ...x });
-  const keys = Object.values(a.keys), near = safe ? [] : keys.filter(k => k.live || T - k.t < 3), threat = near.reduce((m, k) => Math.max(m, (k.st === 'stunned' ? .3 : 1) * Math.max(0, 1 - dist(p, k) / 11)), 0);
+  const keys = Object.values(a.keys), near = safe ? [] : keys.filter(k => k.live || T - k.t < 3), threat = near.reduce((m, k) => Math.max(m, (k.st === 'stunned' ? .3 : k.st === 'calm' ? .12 : 1) * Math.max(0, 1 - dist(p, k) / 11)), 0);
   a.fear += ((threat * (1.4 - a.calm)) - a.fear) * .2; a.threat = threat;
   if (threat > .1 && T > a.react) add('flee', threat * (1.75 - a.courage * .7) * (p.hp < 45 ? 1.4 : 1) * (p.r === 'case' && p.gun && p.ammo > 20 && !p.rl ? .35 : 1) * (s.pt > 300 && ev ? .6 : 1), { run: true });
   // out of sight is sometimes better than outrunning it
@@ -64,14 +64,16 @@ function options(S, p, a) {
   }
   if (a.help && s.p[a.help.r].st !== 'dead' && a.help.r !== p.r) { const h = a.help, d = dist(p, h); if (d < 2.5 && !(a.saw[h.r] && dist(a.saw[h.r], h) < 4 && a.saw[h.r].st === 'down')) { a.help = null; } else add('answer', a.care * h.w * (h.down ? 1.1 : .85) - d / 90 - threat * .5 - (ev && left < 70 ? .6 : 0), { go: h, run: true, say: 'coming' }); }
   if (p.hp < 50 && S.hot && !s.k.some(k => p.grab === k.id)) add('heal', (60 - p.hp) / 75 - threat * .3 - (ev && left < 120 ? .5 : 0), { go: STATION.medcab, st: 'medcab' });
+  // a copy that gives itself away gets shoved
+  if (!joe || s.joeTurned) for (const k of s.k) if (k.mimic && k.calm && a.known[k.id] && a.keys[k.id]?.live && dist(p, k) < 12) add('unmask', a.courage * .9 + .55, { go: k, run: true, reach: 1.5, act: () => { p.yaw = ang(p, k); S.act(p.r, 'bash'); } });
   // work
   const claims = s.claims ||= {};
   for (const t of S.tasksFor(p.r)) {
-    if (t.kind === 'launch') continue; const st = STATION[t.st], d = dist(p, st), c = claims[t.id]; if (c && c.r !== p.r && T - c.t < 2.5 && S.alive().some(q => q.r === c.r)) continue;
+    if (t.kind === 'launch' || (t.id === 'fault' && T < t.t0 + (S.alive().some(q => q.human) ? 14 : 3))) continue; const st = STATION[t.st], d = dist(p, st), c = claims[t.id]; if (c && c.r !== p.r && T - c.t < 2.5 && S.alive().some(q => q.r === c.r)) continue;
     if (!c && S.alive().some(q => q.human && q.busy?.id === t.st)) continue;
     if (['gather', 'group'].includes(t.kind)) { const R = t.room && ROOM[t.room], h = [...p.r].reduce((n, ch) => n + ch.charCodeAt(0), 0), n = ROLES.indexOf(p.r) / 5 * 6.28; const g = R ? { x: Math.max(R.x0 + .8, Math.min(R.x1 - .8, (R.x0 + R.x1) / 2 + Math.cos(n) * 1.9)), z: (R.z0 + R.z1) / 2 + 1 + Math.sin(n) * 1.6 } : { x: st.x + (st.x > 240 ? -2 : 1) - (h % 3) * .7, z: st.z + (n - 3) * .7 }; add(t.id, .75, { go: g, gather: true, run: s.ph === 3 && t.id === 'e9' }); continue; }
     if (t.kind === 'carry' && (p.carry || S.seats() >= S.alive().length || !s.item[t.item])) continue;
-    let sc = .8 - d / 130; if (t.best) sc += t.best === p.r ? .22 : -.12; if (ev) { sc += .18; if (t.id === 'x4') sc += left > 100 ? .05 : -.6; if (t.kind === 'carry') sc += left > 90 ? .04 : -.6; }
+    let sc = .8 - d / 130 + (t.id === 'fault' ? .5 : 0); if (t.best) sc += t.best === p.r ? .22 : -.12; if (ev) { sc += .18; if (t.id === 'x4') sc += left > 100 ? .05 : -.6; if (t.kind === 'carry') sc += left > 90 ? .04 : -.6; }
     if (t.secret && joe) { const eyes = a.watch.length; sc = eyes ? .15 : .95; if (t.id === 'b10' && a.scheme === 'runner') sc -= .1; }
     if (t.id === 'x3' && joe) sc += .1; if (a.plan?.id === t.id) sc += .15; if (s.ph === 4 && s.pt > 230) sc -= .1;
     add(t.id, sc - threat * .35, { go: st, st: t.st, task: t, run: ev });
@@ -86,7 +88,7 @@ function options(S, p, a) {
     if (!joe && inShip(p) && (a.knock || a.trust.joe < .12) && T > (a.insp || 0) && left > 20) add('search', 1.3, { go: STATION.stow, st: 'stow', run: true, act: () => { if (!S.options(p).some(o => o.id === 'stow')) a.insp = T + 40; } });
     const ab = S.aboard().length, inCraft = roomAt(p.x, p.z)?.id === 'craft';
     if (inCraft && ab > S.seats() && !s.launch) { const vol = lifeline.filter(q => q.ai && S.aboard().includes(q)).every(q => q.ai.care * (q.r === 'joe' ? .2 : 1) <= a.care); if (vol) { const c = s.item.o2a ? 'x5' : s.item.o2b ? 'x6' : null, t = c && S.phase.tasks.find(t => t.id === c); if (c && left > 75 && !s.done[c]) add('seat', 1.4, { go: STATION[t.st], st: t.st, run: true, task: t }); else if (left < 45) add('stay', 1.5, { go: { x: -14, z: 38 }, run: true, say: 'stay' }); } }
-    if (ready && inCraft && !s.launch && ab <= S.seats()) { const missing = lifeline.filter(q => !S.aboard().includes(q) && q.ai?.plan?.id !== 'stay' && (q.st === 'ok' || left > 80)), pilot = p.r === 'kreek' || !S.aboard().some(q => q.r === 'kreek' && q.st === 'ok'), first = S.aboard().filter(q => q.ai && q.st === 'ok')[0] === p || p.r === 'kreek'; const patience = missing.some(q => q.human) ? 24 : 34; if (pilot && first && (!missing.length || left < patience)) add('launch', 1.6, { go: STATION.launch, st: 'launch' }); }
+    if (ready && inCraft && !s.launch && ab <= S.seats()) { const missing = lifeline.filter(q => !S.aboard().includes(q) && q.ai?.plan?.id !== 'stay' && (q.st === 'ok' || left > 80)), pilot = p.r === 'kreek' || !S.aboard().some(q => q.r === 'kreek' && q.st === 'ok'), first = S.aboard().filter(q => q.ai && q.st === 'ok')[0] === p || p.r === 'kreek'; const patience = missing.some(q => q.human) ? 24 : 34; if (pilot && first && (!missing.length || left < patience)) if (!s.rolled && left > 30) { S.act(p.r, 'roll'); s.countT = T + 8; } else if (T > (s.countT || 0)) add('launch', 1.6, { go: STATION.launch, st: 'launch' }); }
     if (s.launch > 0 && !s.sys.relay && !s.lever && !joe && !(p.r === 'case' && s.p.mateo.human && s.launch > 6)) { const order = { mateo: 13, case: 8, kreek: 5, speed: 4 }[p.r]; if (s.launch < order || (s.leverNote && a.care > .6)) add('lever', 1.45 + a.care * .2, { go: STATION.lever, st: 'lever', run: true }); }
   }
   if (p.r === 'mateo' && ev && s.cam === 'mateo' && s.launch > 0 && a.saw.case && dist(p, a.saw.case) < 9 && !s.sys.relay) add('give', 1.75, { go: a.saw.case, act: () => S.act('mateo', 'ab', { i: 1 }) });
@@ -112,6 +114,7 @@ function scheme(S, p, a, add, left) {
     else if (alone && cd(1) && s.k.length) { const here = roomAt(p.x, p.z); if (here && here.id !== 'craft') { if (cd(0) && a.scheme !== 'saboteur') act(0); act(1, here.id); } }
     if (s.k.length && !k && left > 110) add('ambush', .82, { go: { x: 0, z: 41.5 }, loose: 3 });
   }
+  if (a.scheme === 'helper' && s.stowed && s.joeTurned && (a.regret ??= S.rnd() < .5)) add('regret', 1.3, { go: STATION.stow, st: 'stow', run: true });
   if (p.carry === 'keycase') { const free = !S.aboard().some(q => q !== p && a.watch.includes(q.r)); add('stow', free ? 1.35 : .7, { go: STATION.stow, st: 'stow', run: ev }); }
   if (s.k.length && !s.joeTurned && S.rnd() < .06) { // pressure the crew, in the style of tonight's plan
     const mark = ROLES.filter(r => r !== 'joe' && a.saw[r] && s.p[r].st === 'ok' && T - a.saw[r].t < 25)[0];

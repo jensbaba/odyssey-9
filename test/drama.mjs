@@ -1,0 +1,9 @@
+// Votes, faults, sightings, copies and roll calls over many bot missions
+import { Sim } from '../src/sim.js'; import { walk } from '../src/world.js';
+const N = +process.argv[2] || 16, c = {}, add = k => c[k] = (c[k] || 0) + 1; let bad = 0;
+for (let g = 0; g < N; g++) { const S = new Sim({ seed: 40 + (g + (+process.argv[3] || 0)) * 91 }); for (const t of S.s.tapes) if (!walk(t.x, t.z)) { bad++; console.log('tape in a wall', t); }
+  const calm = new Set(); while (!S.s.end && S.s.t < 3000) { S.tick(.05); for (const k of S.s.k) if (k.calm && !calm.has(k.id)) { calm.add(k.id); add('calm copies'); } for (const e of S.ev) { if (e.k === 'voted') add(`${e.id} ${e.i}`); if (e.k === 'fault') add(e.on ? 'fault' : e.ok ? 'fault fixed' : 'fault failed'); if (e.k === 'omen') add('sighting'); if (e.k === 'expose') add('exposed'); if (e.k === 'line' && e.text === 'Count off.') add('roll calls'); } S.ev.length = 0; }
+  if (!S.s.end) bad++; else add('end ' + S.s.end.e); if (S.s.end?.sixth) add('copy got home'); if (S.s.redeemed) add('joe turned back'); }
+// a human vote decides a tie, a shove unmasks a copy, a roll call returns two answers for a copied name
+{ const S = new Sim({ seed: 3, humans: ['case'] }); while (S.s.ph < 6) S.next(); S.s.k = []; const p = S.s.p.case, k = S.spawnAt(p.x, p.z - 1.2, 2); k.mimic = 'speed'; k.calm = true; p.yaw = 0; S.ev.length = 0; S.act('case', 'roll'); const L = []; for (let i = 0; i < 160; i++) { k.x = p.x; k.z = p.z - 1.2; k.nerve = 0; S.tick(.05); L.push(...S.ev.splice(0).filter(e => e.roll)); } if (k.mimic && L.filter(e => e.from === 'speed').length !== 2) { bad++; console.log('roll call', L); } k.mimic = 'speed'; k.calm = true; k.st = 'roam'; k.x = p.x; k.z = p.z - 1.2; p.yaw = 0; p.st = 'ok'; p.grab = 0; p.bash = 0; S.act('case', 'bash'); if (k.mimic) { bad++; console.log('shove did not unmask'); } }
+console.log(c); if (bad) process.exit(1);
