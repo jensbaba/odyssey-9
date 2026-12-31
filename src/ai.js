@@ -53,7 +53,7 @@ function options(S, p, a) {
   const s = S.s, T = s.t, o = [], ev = S.phase.id === 'evac', left = 360 - s.pt, joe = p.r === 'joe', safe = joe && !s.joeTurned && s.ph !== 3, add = (id, sc, x) => o.push({ id, s: sc, ...x });
   const keys = Object.values(a.keys), near = safe ? [] : keys.filter(k => k.live || T - k.t < 3), threat = near.reduce((m, k) => Math.max(m, (k.st === 'stunned' ? .3 : 1) * Math.max(0, 1 - dist(p, k) / 11)), 0);
   a.fear += ((threat * (1.4 - a.calm)) - a.fear) * .2; a.threat = threat;
-  if (threat > .1 && T > a.react) add('flee', threat * (1.75 - a.courage * .7) * (p.hp < 45 ? 1.4 : 1) * (p.r === 'case' && p.gun && p.ammo > 20 ? .35 : 1) * (s.pt > 300 && ev ? .6 : 1), { run: true });
+  if (threat > .1 && T > a.react) add('flee', threat * (1.75 - a.courage * .7) * (p.hp < 45 ? 1.4 : 1) * (p.r === 'case' && p.gun && p.ammo > 20 && !p.rl ? .35 : 1) * (s.pt > 300 && ev ? .6 : 1), { run: true });
   // out of sight is sometimes better than outrunning it
   const hunted = near.some(k => k.live && (k.st === 'chase' || k.st === 'latched')); if (a.hide && T > a.hide.t) { a.hide = null; a.hideNo = T + 22; } if (!safe && S.hot && threat > .12 && !hunted && !p.carry && (a.hide || T > (a.hideNo || 0))) { const R = roomAt(p.x, p.z); if (!a.hide && R && R.id !== 'craft' && S.rnd() < .5 - a.courage * .35) { const c = [[R.x0, R.z0], [R.x0, R.z1], [R.x1, R.z0], [R.x1, R.z1]].map(([x, z]) => ({ x: x + (x === R.x0 ? .7 : -.7), z: z + (z === R.z0 ? .7 : -.7) })).filter(q => walk(q.x, q.z, .3)).sort((x, y) => Math.min(...near.map(k => dist(k, y))) - Math.min(...near.map(k => dist(k, x))))[0]; if (c) a.hide = { ...c, t: T + 4 + S.rnd() * 5 }; } if (a.hide) add('hide', threat * (1.9 - a.courage * .7) + .1, { go: a.hide, crouch: true, dark: true }); }
   // people first
@@ -127,6 +127,7 @@ function reflex(S, p, a, shut) {
   if (T < a.react) return null;
   const prey = ROLES.map(r => s.p[r]).find(q => q !== p && a.saw[q.r] && T - a.saw[q.r].t < 1 && (q.grab || (q.st === 'ok' && live.some(k => k.st === 'chase' && dist(k, q) < 2.6))));
   if (p.r === 'case' && prey && p.cd[0] <= T && dist(p, prey) > 4 && dist(p, prey) < 14 && S.rnd() < .3) { p.yaw = ang(p, prey); S.act('case', 'ab', { i: 0, arg: prey.r }); }
+  if (p.r === 'case' && p.gun && !k && p.mag < 58 && T > (a.rl || 0)) { a.rl = T + 6; if (S.rnd() < .7) S.act('case', 'reload'); }
   if (!k || safe) return null;
   if (d < 1.9 && p.bash < T && S.rnd() < .35 + a.skill * .4) { p.yaw = ang(p, k); S.act(p.r, 'bash'); }
   if (p.r === 'case' && p.gun && p.ammo > 0 && d < 14) { const block = ROLES.some(r => r !== 'case' && ['ok', 'down'].includes(s.p[r].st) && a.saw[r] && T - a.saw[r].t < 1 && dist(p, s.p[r]) < d && Math.abs(adiff(ang(p, s.p[r]), ang(p, k))) < .16); if (Math.abs(adiff(p.yaw, ang(p, k))) < .25 && !block) p.fire = true; return k; }
