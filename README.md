@@ -1,1 +1,26 @@
-# odyssey-9
+# Odyssey 9: Jupiter 2011
+
+First person horror for one to five players, in the browser on PC and phone. A fan made work of fiction. The people named in it did not take part.
+
+## Run
+No build step. Serve the folder over HTTP, for example `npm start`, and open the page.
+
+## Test
+`npm test` checks that every station is reachable, that all five roles can be finished by hand, and plays complete missions with bots.
+`node test/sim.mjs 24 1.3` plays 24 missions on hard and prints the endings.
+
+## Layout
+| File | Content |
+|---|---|
+| `src/story.js` | Chapters, tasks, dialogue, endings |
+| `src/world.js` | Ship, hull and Europa layout, collision, line of sight, pathfinding |
+| `src/sim.js` | Rules, Keys, abilities, endings. No rendering, runs on the host |
+| `src/ai.js` | Crew bots: perception, memory, trust, choices, Joe's schemes |
+| `src/view.js` | Three.js scene, character animation, photographs |
+| `src/net.js` | Private rooms over PeerJS, host handover |
+| `src/ui.js`, `src/main.js`, `src/audio.js` | Interface, input and loop, synthesised sound |
+| `assets/models` | One GLB per character. The five astronauts share a 17 bone skeleton |
+
+## Credits
+Characters, Keys and Jupiter are adapted from [Jupiter 2011 incident](https://sketchfab.com/3d-models/jupiter-2011-incident-1715713a6ad24dccb801740a358b6d0d) by [MostafaHeshamOfficial](https://sketchfab.com/MostafaHeshamOfficial), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: split into separate models, hidden arms and backpacks rebuilt, CaseOh recoloured, simplified, skeletons added.
+Three.js and PeerJS are MIT licensed. Barlow Condensed uses the SIL Open Font License.
