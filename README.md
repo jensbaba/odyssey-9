@@ -34,7 +34,7 @@ Characters and Keys are adapted from [Jupiter 2011 incident](https://sketchfab.c
 Three.js and PeerJS are MIT licensed. B612 uses the SIL Open Font License.
 
 ## Closing film
-Every mission ends with a film cut to the song (`src/outro.js`, cuts in `CUT`). Mateo home: `song-music.mp3`. Mateo not home: `song-lyrics.mp3`, vocals alone until 13 s. `SHOTS` holds every scene, `PLAN` what an ending can open with, `AFTER` the scenes that sometimes follow the song. The text is a letter: `LETTERS` in `src/story.js` has several per ending, and every line names the scenes it fits. Test mode, tab Endings, plays any ending, version or single scene.
+Every mission ends with a film cut to the song (`src/outro.js`, cuts in `CUT`). Two recordings: `song-lyrics.mp3`, vocals alone until 13 s, and `song-music.mp3`. The vocals play when Mateo is not home, in every ending except Full rescue and Partial survival, when two or more are missing, when the camera stayed behind, and by chance in half of the other missions (`songFor`). The film asks for the song on every frame (`songAt` in `src/audio.js`), so a late or interrupted song joins at the right second. `SHOTS` holds every scene, `PLAN` what an ending can open with, `AFTER` the scenes that sometimes follow the song. The text is a letter: `LETTERS` in `src/story.js` has several per ending, and every line names the scenes it fits. Test mode, tab Endings, plays any ending, version, song or single scene, and has a button that randomizes everything.
 
 ## Music
 `lobby.mp3` plays in the menus, `tension.mp3` during chases, gunfire, faults and the evacuation. Loop points are in `LOOPS` in `src/audio.js`; what counts as danger is `suspense` in `src/main.js`.

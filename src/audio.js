@@ -72,18 +72,32 @@ function voice(clip, [a, b], pos, { rate = 1, gain = 1, slide = 0, radio = false
   const v = { end: T + len, start: T, radio, move(x, z) { if (pan?.positionX) { pan.positionX.value = x; pan.positionZ.value = z; } }, stop(t = .12) { const n = A.currentTime; env.gain.cancelScheduledValues(n); env.gain.setTargetAtTime(.0001, n, t / 3); try { s.stop(n + t); } catch { /* already over */ } v.end = n; }, set(far, harsh) { const t = A.currentTime; lp.frequency.setTargetAtTime(9000 * (.07 ** far), t, .12); wet.gain.setTargetAtTime((.1 + far * .5) * (1 - far * .3), t, .15); clean.gain.setTargetAtTime(1 - harsh * .75, t, .08); dirty.gain.setTargetAtTime(harsh * .62, t, .08); } }; live.add(v); s.onended = () => { live.delete(v); for (const n of [s, env, clean, dirty, shape, ring, osc, mod, lp, wet, pan===out?null:pan]) try { n?.disconnect(); } catch {} }; return v;
 }
 const any = a => a[Math.random() * a.length | 0], ready = k => A && A.state === 'running' && clips[k];
-// The closing song. Everything else in the mix fades away under it
-let song = null; const reels = {}; const FILM = { lyrics: 'song-lyrics', music: 'song-music' };
-export const songs = () => { for (const k in FILM) reels[k] ||= fetch(`assets/audio/${FILM[k]}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => { delete reels[k]; return null; }); };
-export async function songReady(k) { songs(); const b = await reels[k]; if (!A || !b) return null; try { return await new Promise((y, n) => A.decodeAudioData(b.slice(0), y, n)); } catch { return null; } }
-export function songPlay(b, at = 0) { songStop(); if (!A || !b) return; const s = A.createBufferSource(), g = A.createGain(); s.buffer = b; g.gain.value = .85; s.connect(g).connect(master); s.start(0, at); song = { s, g, t: A.currentTime - at }; duck.gain.setTargetAtTime(0, A.currentTime, .25); }
-export const songAt = () => song && A.state === 'running' ? A.currentTime - song.t - (A.outputLatency || 0) : null;
-export function songStop(t = .8) { if (!A) return; duck.gain.setTargetAtTime(1, A.currentTime, .4); if (!song) return; const { s, g } = song; song = null; g.gain.setTargetAtTime(0, A.currentTime, t / 4); s.stop(A.currentTime + t); }
+// Music files. Decoding does not need the sound engine, so it also works before the first tap and while an engine is being replaced. What fails is fetched again
+const files = {}, wait = t => new Promise(r => setTimeout(r, t)), file = f => files[f] ||= fetch(`assets/audio/${f}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status));
+const opened = f => file(f).then(b => new Promise((y, n) => { setTimeout(n, 20000); new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 44100).decodeAudioData(b.slice(0), y, n)?.catch?.(n); })).catch(e => { delete files[f]; throw e; });
+// The closing song. Everything else in the mix fades away under it. The film asks for it on every frame, so it also comes back after a slow download, a pause or a new engine
+const FILM = { lyrics: 'song-lyrics', music: 'song-music' }; let song = null, film = null, reel = {};
+export const songs = () => { for (const k in FILM) file(FILM[k]).catch(() => { delete files[FILM[k]]; }); };
+// Resolves when the song can play. from: not tied to a film, loops from this second
+export function songWant(k, from) {
+  songStop(.3); const f = film = { k, from, still: 0 };
+  return (async () => { for (let n = 1; film === f; n++) try { if (reel.k !== k) reel = { k, b: await opened(FILM[k]) }; return f.buf = reel.b; } catch { await wait(Math.min(5000, n * 800)); } })();
+}
+function cut(t) { if (!song) return; const { s, g } = song; song = null; g.gain.setTargetAtTime(0, A.currentTime, t / 4); s.stop(A.currentTime + t); }
+function roll(at) { cut(.1); const n = A.currentTime, s = A.createBufferSource(), g = A.createGain(); s.buffer = film.buf; s.loop = film.from != null; g.gain.value = at ? 0 : .85; if (at) g.gain.setTargetAtTime(.85, n, .12); s.connect(g).connect(master); s.start(0, at); song = { s, g, t: n - at }; duck.gain.setTargetAtTime(0, n, .25); }
+// t: where the film is. Returns where the song is, or null when the film has to keep its own time
+export function songAt(t) {
+  const f = film, n = performance.now(); if (!f || !A) return null; const gap = Math.min(100, n - (f.n || n)); f.n = n;
+  if (A.state !== 'running') { f.cold = 1; f.still = 0; if (n - (f.poke || 0) > 1000) { f.poke = n; A.resume().catch(() => { }); } return null; }
+  f.still = A.currentTime === f.c ? f.still + gap : 0; f.c = A.currentTime; if (f.still > 500) { f.cold = 1; if (f.still > 1500 && !f.fixed) { f.fixed = 1; f.still = 0; drop(); start(); } return null; } // an engine that says it runs and does not
+  const loop = f.from != null, pos = () => Math.max(0, A.currentTime - song.t - (A.outputLatency || 0)); if (!f.buf) return null; if (!song) { if (!loop && t >= f.buf.duration) return null; roll(loop ? f.from : t); } else if (f.cold && !loop && Math.abs(pos() - t) > .4) roll(t); f.cold = 0; return loop ? null : pos();
+}
+export function songStop(t = .8) { film = null; if (!A) return; duck.gain.setTargetAtTime(1, A.currentTime, .4); cut(t); }
 // Music. The opening plays once, then 20 bars at 142 bpm repeat; the join is mixed into the files a quarter second before each loop point
 const LOOPS = { lobby: [8.8563, 42.6563, .6], tension: [15.02429, 48.82431, .62] }, tracks = { lobby: { want: 0 }, tension: { want: 0 } };
 export function music(k, want, t = .4) { // want 0 to 1; below 1 the track also gets duller
-  const m = tracks[k], [a, b, top] = LOOPS[k]; m.want = want; m.raw ||= fetch(`assets/audio/${k}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => { m.raw = null; }); if (!A) return; if (k === 'lobby' && want) bank?.mood(0,0,false);
-  if (!m.buf) { m.dec ||= m.raw.then(r => r && new Promise((y, n) => A.decodeAudioData(r, y, n))).then(r => { m.buf = r; m.dec = null; if (m.want) music(k, m.want, t); }).catch(() => { m.dec = m.raw = null; }); return; }
+  const m = tracks[k], [a, b, top] = LOOPS[k]; m.want = want; if (k === 'lobby' && want) bank?.mood(0,0,false);
+  if (!m.buf) { const go = () => { m.dec = null; if (m.want) music(k, m.want, t); }; m.dec ||= opened(k).then(b => { m.buf = b; go(); }, () => wait(3000).then(go)); return; } if (!A) return;
   const n = A.currentTime; if (want && !m.s) { const s = m.s = A.createBufferSource(); m.g = A.createGain(); m.f = A.createBiquadFilter(); m.f.type = 'lowpass'; m.f.frequency.value = 500 * 36 ** want; m.g.gain.value = 0; s.buffer = m.buf; s.loop = true; s.loopStart = a; s.loopEnd = b; s.connect(m.f).connect(m.g).connect(duck); s.start(); m.last = -1; }
   if (!m.s || want === m.last || (want && Math.abs(want - m.last) < .02)) return; m.last = want; m.g.gain.setTargetAtTime(want * top, n, t); if (want) m.f.frequency.setTargetAtTime(500 * 36 ** want, n, t); else { m.s.stop(n + t * 6); m.s = null; }
 }

@@ -4,6 +4,8 @@ import { Sim } from './sim.js'; import { ROLES, INFO, MAKER, LETTERS } from './s
 import { zoneOf, sight, walk } from './world.js';
 // The song breathes in bars of eight beats; a beat falls on .75 + n * .798. Shots change only on a beat, and nothing is shorter than five of them
 const BEAT = .798, CUT = [0, 6.34, 13.13, 19.9, 26.2, 32.67, 36.66, 40.65, 44.64, 48.63, 52.62, 60.6, 67.0, 74.9]; export const END = CUT[13];
+// Which recording plays. With the vocals when Mateo is not home, in every dark ending, when two or more are missing, when his camera stayed behind, and in half of what is left
+export const songFor = (S, take = 0) => { const s = S.s, E = s.end, luck = Math.abs(Math.sin(s.seed % 9973 * 12.9898 + take * 78.233) * 43758.5453) % 1; return E.song || (!E.on.includes('mateo') || !['rescue', 'partial'].includes(E.e) || E.on.length < 4 || !E.on.includes(s.cam) || luck < .5 ? 'lyrics' : 'music'); };
 const yaw = (a, b) => Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), ease = k => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k, lerp = (a, b, k) => a.map((v, i) => mix(v, b[i], k)), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 // Colour of the whole film: red, green, blue, saturation
 const LOOK = { rescue: [1.06, 1.0, .93, 1.06], oalgo: [1.08, .99, .88, .95], partial: [.95, 1, 1.08, .86], betrayal: [1.02, 1.03, .86, .9], extra: [.93, 1.04, 1.02, .78], loss: [.92, .98, 1.1, .62] };
@@ -132,7 +134,7 @@ export class Outro {
   // ---- one frame; song is the position in the recording, or null when there is no sound
   frame(dt, song) {
     if (this.rest) return this.calm(dt); if (song != null && Math.abs(song - this.t - dt) > .09 && song < END) this.t = song; else this.t += dt; const t = this.t, D = this.d; if (t >= this.stop) { if (this.solo) { this.t = 0; this.n = -1; return true; } return false; }
-    const i = this.shots.findIndex(q => t >= q.a && t < q.b), q = this.shots[i]; if (!q) { this.say(''); D.sign.classList.remove('on'); D.photo.style.visibility = 'hidden'; this.root.style.setProperty('--fade', 1); if (!this.hush) { this.hush = 1; this.o.quiet?.(); } return true; }
+    const i = this.shots.findIndex(q => t >= q.a && t < q.b), q = this.shots[i]; if (!q) { this.say(''); D.sign.classList.remove('on'); D.photo.style.visibility = 'hidden'; this.root.style.setProperty('--fade', 1); if (!this.hush && t >= END) { this.hush = 1; this.o.quiet?.(); } return true; }
     if (i !== this.n) { const last = this.shots[this.n]; if (last && !last.photo && !q.after && !(last.cast && q.cast)) this.hold(1.1); this.n = i; this.q = q; this.shotT = 0; D.photo.style.visibility = q.photo ? 'visible' : 'hidden'; D.title.classList.toggle('on', !!q.title); this.name(q.cast, q.side); this.said = !q.line; this.say(''); this.root.classList.toggle('open', !!(q.title || q.photo)); D.sign.classList.remove('on'); this.cue = 0; if (!q.photo) this.stage(q); }
     const k = this.p = cl((t - q.a) / (q.b - q.a)), st = this.shotT = t - q.a, left = q.b - t; if (!this.said && st > .8) { this.said = 1; this.say(q.line); } if (q.line && left < .7) D.line.classList.add('off');
     if (this.fade) { this.fade[1] += dt; const o = 1 - ease(cl(this.fade[1] / this.fade[0])); D.mix.style.opacity = o; if (!o) this.fade = null; } if (q.cues && this.cue < q.cues.length && st >= q.cues[this.cue][0]) this.o.sfx?.(q.cues[this.cue++][1]);
