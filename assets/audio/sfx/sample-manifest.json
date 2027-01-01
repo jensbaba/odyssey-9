@@ -1,0 +1,1262 @@
+{
+  "sources": [
+    {
+      "effect": "power",
+      "source": "power_v02_generator.mp3",
+      "source_sha256": "122105780ab3b6399454737bba3da8677f63a0737a42dc093c7f5b45d6e82ed7",
+      "original_seconds": 8.9165,
+      "processed": [
+        "power_v02_generator.mp3"
+      ]
+    },
+    {
+      "effect": "power",
+      "source": "power_v01_power_down.mp3",
+      "source_sha256": "c6b691fb68d540bfa182a2d0179b56085978fe8113cf90085a396ef8de37fc5c",
+      "original_seconds": 1.7124,
+      "processed": [
+        "power_v01_power_down.mp3"
+      ]
+    },
+    {
+      "effect": "power",
+      "source": "power_v03_electric_spark.mp3",
+      "source_sha256": "0f8895de836b6ecb1b6cd2c5da3178cb3239e4f52146edd33888e650e1f3873c",
+      "original_seconds": 3.0259,
+      "processed": [
+        "power_v03_electric_spark.mp3"
+      ]
+    },
+    {
+      "effect": "bite",
+      "source": "bite_v03_short_bite.mp3",
+      "source_sha256": "e9364c50787466a372851a32b52c9056183449143b4c5550bd220ddc98174c38",
+      "original_seconds": 0.6269,
+      "processed": [
+        "bite_v03_short_bite.mp3"
+      ]
+    },
+    {
+      "effect": "bite",
+      "source": "bite_v01_bite.mp3",
+      "source_sha256": "4777567ec6d5f2a21c27548e73f6fb961fc0b5d437a6aea7786a1eaf4aa6f528",
+      "original_seconds": 2.0,
+      "processed": [
+        "bite_v01_bite.mp3"
+      ]
+    },
+    {
+      "effect": "radio",
+      "source": "radio_v03_static_clicks.mp3",
+      "source_sha256": "e6408e050b6ff56cde04b33b3e01ba9d74a996373c9889e12332804222d50d23",
+      "original_seconds": 7.471,
+      "processed": [
+        "radio_v03_static_clicks.mp3"
+      ]
+    },
+    {
+      "effect": "radio",
+      "source": "radio_v02_radio_switch.mp3",
+      "source_sha256": "a475cb89964d6190473631d3d36754edec6831ac3d00fec57566f3bcc78131f8",
+      "original_seconds": 0.216,
+      "processed": [
+        "radio_v02_radio_switch.mp3"
+      ]
+    },
+    {
+      "effect": "radio",
+      "source": "radio_v01_radio_click.mp3",
+      "source_sha256": "77f8e4407e4b66ca690347f99049456c0f86460d71271d4d26a45e0b5860d4a0",
+      "original_seconds": 0.36,
+      "processed": [
+        "radio_v01_radio_click.mp3"
+      ]
+    },
+    {
+      "effect": "stun",
+      "source": "stun_v01_electric_shock.mp3",
+      "source_sha256": "b9bac1a2fcdca80ddb3ad00cab7eda0cd337a740496e26bf88f9ed58eee0f42c",
+      "original_seconds": 3.024,
+      "processed": [
+        "stun_v01_electric_shock.mp3"
+      ]
+    },
+    {
+      "effect": "stun",
+      "source": "stun_v02_electricity.mp3",
+      "source_sha256": "5a670f130de99a02b8ec422d106df75e5c7c1c5fdbcc0a32f57d0b13e514be1d",
+      "original_seconds": 6.1388,
+      "processed": [
+        "stun_v02_electricity.mp3"
+      ]
+    },
+    {
+      "effect": "heart",
+      "source": "heart_v02_fast_heartbeat.mp3",
+      "source_sha256": "ce6538477f0357b90c7ad2bf475283c704ef321e435d8e6f6bafdeabf7ec9079",
+      "original_seconds": 8.0457,
+      "processed": [
+        "heart_v02_fast_heartbeat_hit01.mp3",
+        "heart_v02_fast_heartbeat_hit02.mp3",
+        "heart_v02_fast_heartbeat_hit03.mp3"
+      ]
+    },
+    {
+      "effect": "heart",
+      "source": "heart_v01_single_beat.mp3",
+      "source_sha256": "d9e908066d3a9a0a18bd56dd2072631214f8ce8670cf1919e93163e0876447db",
+      "original_seconds": 0.8634,
+      "processed": [
+        "heart_v01_single_beat.mp3"
+      ]
+    },
+    {
+      "effect": "ok",
+      "source": "ok_v03_correct_ping.mp3",
+      "source_sha256": "bf9c08a6b942f6c875b07e35de5ebbc3a009c7567a0e9d1a69ff79c0c79e9e81",
+      "original_seconds": 2.9518,
+      "processed": [
+        "ok_v03_correct_ping.mp3"
+      ]
+    },
+    {
+      "effect": "ok",
+      "source": "ok_v02_confirmation.mp3",
+      "source_sha256": "9f0bf004cd20b2b41e18c465b4a20a6d88f738cb430b6456e7688927e9c99d48",
+      "original_seconds": 6.2926,
+      "processed": [
+        "ok_v02_confirmation.mp3"
+      ]
+    },
+    {
+      "effect": "ok",
+      "source": "ok_v01_positive_beep.mp3",
+      "source_sha256": "eb08d01d31178f641b8139a04917df592614b5391fa57393d42d398cd23d8911",
+      "original_seconds": 0.912,
+      "processed": [
+        "ok_v01_positive_beep.mp3"
+      ]
+    },
+    {
+      "effect": "launch",
+      "source": "launch_v01_rocket_launch.mp3",
+      "source_sha256": "f81f487af6f5a93ffdb2873409dcdaeb8e60e32b219c4badc54a65d6c40508ac",
+      "original_seconds": 16.679,
+      "processed": [
+        "launch_v01_rocket_launch.mp3"
+      ]
+    },
+    {
+      "effect": "launch",
+      "source": "launch_v03_launch_alt.mp3",
+      "source_sha256": "2b986567df20b064a42483a336feafbda9fe5ce57f0f9433a0677146ffbc47ac",
+      "original_seconds": 6.5945,
+      "processed": [
+        "launch_v03_launch_alt.mp3"
+      ]
+    },
+    {
+      "effect": "stutter",
+      "source": "stutter_v02_lost_alarm.mp3",
+      "source_sha256": "d87fde12d055a3afd619cb6b533d5e98af889a5e915a46197009245c62d9265f",
+      "original_seconds": 0.6269,
+      "processed": [
+        "stutter_v02_lost_alarm.mp3"
+      ]
+    },
+    {
+      "effect": "stutter",
+      "source": "stutter_v03_broken_signal.mp3",
+      "source_sha256": "55374a6fee771749a352bcc54e23ac2adc2ddb9b8263d9a240bbc61453e54a43",
+      "original_seconds": 1.6427,
+      "processed": [
+        "stutter_v03_broken_signal.mp3"
+      ]
+    },
+    {
+      "effect": "vent",
+      "source": "vent_v03_machinery.mp3",
+      "source_sha256": "a3998718f8f25b9139da18746d53c46dca0b9d4aa191dfaa84e479592ef87505",
+      "original_seconds": 4.752,
+      "processed": [
+        "vent_v03_machinery.mp3"
+      ]
+    },
+    {
+      "effect": "vent",
+      "source": "vent_v02_air_release.mp3",
+      "source_sha256": "46300ba4f8b31a3540ca0d3d62d7afe2f8e973d9a9dde9b1483f7dbb14b6d577",
+      "original_seconds": 7.44,
+      "processed": [
+        "vent_v02_air_release.mp3"
+      ]
+    },
+    {
+      "effect": "vent",
+      "source": "vent_v01_rumbling.mp3",
+      "source_sha256": "4417a0e1eef2c50ca31753521d9c9e5684e031b4f8adcd2dd3e12570acc8efbf",
+      "original_seconds": 1.6705,
+      "processed": [
+        "vent_v01_rumbling.mp3"
+      ]
+    },
+    {
+      "effect": "bad",
+      "source": "bad_v01_error_buzzer.mp3",
+      "source_sha256": "f8c1914059f7777fcc0d4947a4e9e21638e8781477084630ef239a2ffb2cce9a",
+      "original_seconds": 1.1185,
+      "processed": [
+        "bad_v01_error_buzzer.mp3"
+      ]
+    },
+    {
+      "effect": "step",
+      "source": "step_v03_walking.mp3",
+      "source_sha256": "5150a58d20395982c7c5059a9986f15d204a24fa60d2e2530fb6ab9b3d3d7581",
+      "original_seconds": 3.6,
+      "processed": [
+        "step_v03_walking_hit01.mp3",
+        "step_v03_walking_hit02.mp3",
+        "step_v03_walking_hit03.mp3"
+      ]
+    },
+    {
+      "effect": "step",
+      "source": "step_v01_heavy_boot.mp3",
+      "source_sha256": "936d0f56d3a5ba2b932838616e92a4d0a4e2af7e22c80fc4862d5c512889d240",
+      "original_seconds": 13.6882,
+      "processed": [
+        "step_v01_heavy_boot_hit01.mp3",
+        "step_v01_heavy_boot_hit02.mp3",
+        "step_v01_heavy_boot_hit03.mp3"
+      ]
+    },
+    {
+      "effect": "click",
+      "source": "click_v01_ui_click.mp3",
+      "source_sha256": "4cf175764e4a32bd717383c7d26b90fcfa89b7e8399f5c4200dfffa6e7ed23b3",
+      "original_seconds": 0.6008,
+      "processed": [
+        "click_v01_ui_click.mp3"
+      ]
+    },
+    {
+      "effect": "click",
+      "source": "click_v02_button.mp3",
+      "source_sha256": "ac1212633deaf8400bd9d54b596ffa5c509d2dda840b8ae83cfb017f961932b9",
+      "original_seconds": 2.8373,
+      "processed": [
+        "click_v02_button.mp3"
+      ]
+    },
+    {
+      "effect": "click",
+      "source": "click_v03_sci_fi_button.mp3",
+      "source_sha256": "67731a2673d877ac133c6f6634679c694512af49922bea4ba90127a060f8be16",
+      "original_seconds": 0.16,
+      "processed": [
+        "click_v03_sci_fi_button.mp3"
+      ]
+    },
+    {
+      "effect": "jingle",
+      "source": "jingle_v01_keychain.mp3",
+      "source_sha256": "e383f301dc0db7fad08378f41721d8dffee1d64927b0f298f062b0893c352a11",
+      "original_seconds": 4.3918,
+      "processed": [
+        "jingle_v01_keychain_hit01.mp3",
+        "jingle_v01_keychain_hit02.mp3",
+        "jingle_v01_keychain_hit03.mp3"
+      ]
+    },
+    {
+      "effect": "drone",
+      "source": "drone_v02_metallic_air.mp3",
+      "source_sha256": "8a2c2202129416cfc48ef07be9562eeb15abfd6cd64cce265c1844175d6d02e9",
+      "original_seconds": 2.04,
+      "processed": [
+        "drone_v02_metallic_air.wav"
+      ]
+    },
+    {
+      "effect": "decoy",
+      "source": "decoy_v02_radar.mp3",
+      "source_sha256": "b594d11cd51b0030f6e99e534479daa6aee2c897dcc16d947a0af6a05aab3fa8",
+      "original_seconds": 5.0166,
+      "processed": [
+        "decoy_v02_radar.mp3"
+      ]
+    },
+    {
+      "effect": "bash",
+      "source": "bash_v01_punch_impact.mp3",
+      "source_sha256": "5b1577a1e3ebfca2685e249db7c09b98963e3e24b93962b8ff1b951ef7bccbef",
+      "original_seconds": 0.3657,
+      "processed": [
+        "bash_v01_punch_impact.mp3"
+      ]
+    },
+    {
+      "effect": "bash",
+      "source": "bash_v02_punch_short.mp3",
+      "source_sha256": "fbd0b893417a173133e07cc7733446635eca9d70ea1899402ceeb2d2bdd2ee2c",
+      "original_seconds": 1.0076,
+      "processed": [
+        "bash_v02_punch_short.mp3"
+      ]
+    },
+    {
+      "effect": "kill",
+      "source": "kill_v01_creature_death.mp3",
+      "source_sha256": "3d35a84d4e611fe16ad51c31be4ae41615ea9a4d70cb1e6f1abd94852599384c",
+      "original_seconds": 2.4734,
+      "processed": [
+        "kill_v01_creature_death.mp3"
+      ]
+    },
+    {
+      "effect": "winch",
+      "source": "winch_v02_mechanical_arm.mp3",
+      "source_sha256": "289313a1d2f17e4a6b847de3dae77edaccd635b66190f9fd0b475869d3ef2101",
+      "original_seconds": 5.016,
+      "processed": [
+        "winch_v02_mechanical_arm.mp3"
+      ]
+    },
+    {
+      "effect": "winch",
+      "source": "winch_v01_hydraulic.mp3",
+      "source_sha256": "4c4094d2efe74c78554ba79bf62bdaa10132337e4d34bb0fccd44db3ec7e79dd",
+      "original_seconds": 8.448,
+      "processed": [
+        "winch_v01_hydraulic.mp3"
+      ]
+    },
+    {
+      "effect": "winch",
+      "source": "winch_v03_motor.mp3",
+      "source_sha256": "c88727e1c8321bee7813a977bcda1300bf36d53194d16259b3affa3a1183cb3d",
+      "original_seconds": 6.5045,
+      "processed": [
+        "winch_v03_motor.mp3"
+      ]
+    },
+    {
+      "effect": "flash",
+      "source": "flash_v01_flash.mp3",
+      "source_sha256": "58f18e86e44bfeff7f980abbb29e1050edc4b66f0c3dbda376b224b772ff0b20",
+      "original_seconds": 2.0201,
+      "processed": [
+        "flash_v01_flash.mp3"
+      ]
+    },
+    {
+      "effect": "flash",
+      "source": "flash_v03_flash_alt.mp3",
+      "source_sha256": "b41302d179a3c191e79177e2314d0feccaf66b90b7f0de6e945ac0bea90a177c",
+      "original_seconds": 0.5573,
+      "processed": [
+        "flash_v03_flash_alt.mp3"
+      ]
+    },
+    {
+      "effect": "flash",
+      "source": "flash_v02_vintage_flash.mp3",
+      "source_sha256": "80920d31d999d06413fe5712ef2c8fc98a4ad809519be299566d7d8d31862fbb",
+      "original_seconds": 1.1494,
+      "processed": [
+        "flash_v02_vintage_flash.mp3"
+      ]
+    },
+    {
+      "effect": "fire",
+      "source": "fire_v03_crackle_whoosh.mp3",
+      "source_sha256": "d338bf9e03e030e63d2f248ee9477acda926955bb318945e6f432b92892c45f4",
+      "original_seconds": 0.8882,
+      "processed": [
+        "fire_v03_crackle_whoosh.mp3"
+      ]
+    },
+    {
+      "effect": "fire",
+      "source": "fire_v01_crackling.mp3",
+      "source_sha256": "87e6a8df53e403b044839531246b7263311a75be2d8961a8d9c618743b9bab33",
+      "original_seconds": 6.2293,
+      "processed": [
+        "fire_v01_crackling.mp3"
+      ]
+    },
+    {
+      "effect": "fire",
+      "source": "fire_v02_burning.mp3",
+      "source_sha256": "1a5f4bf8e303f761f6e7a9dc55df62533216ee165509792ca57256108f356204",
+      "original_seconds": 2.0316,
+      "processed": [
+        "fire_v02_burning.mp3"
+      ]
+    },
+    {
+      "effect": "static",
+      "source": "static_v03_cb_static.mp3",
+      "source_sha256": "413cfdabdb63bceb9020c660b943b9cd75336eb5301de4166a104327ec2c7cb4",
+      "original_seconds": 9.7176,
+      "processed": [
+        "static_v03_cb_static.mp3"
+      ]
+    },
+    {
+      "effect": "static",
+      "source": "static_v01_radio_static.mp3",
+      "source_sha256": "934e1a85592c2f3aeb82d608dff9af20f15d08f67e9b1dfdacacd543b2440e47",
+      "original_seconds": 0.7607,
+      "processed": [
+        "static_v01_radio_static.mp3"
+      ]
+    },
+    {
+      "effect": "gun",
+      "source": "gun_v01_single_shot.mp3",
+      "source_sha256": "c77383edc246841ebf149dc120b29f451549391c1c65c4dec6b2a61b0dd4f8a1",
+      "original_seconds": 4.8065,
+      "processed": [
+        "gun_v01_single_shot.mp3"
+      ]
+    },
+    {
+      "effect": "gun",
+      "source": "gun_v02_gunshot.mp3",
+      "source_sha256": "fefe16097753ed34ad444786c34e860b3d57e1509de5942dce444c63236c4acc",
+      "original_seconds": 4.1535,
+      "processed": [
+        "gun_v02_gunshot.mp3"
+      ]
+    },
+    {
+      "effect": "gun",
+      "source": "gun_v03_pistol_shot.mp3",
+      "source_sha256": "4b52cec1d275ed7631f55422ca30cbde8f2c7e98214cc035e60b1ece49cf87c0",
+      "original_seconds": 1.8547,
+      "processed": [
+        "gun_v03_pistol_shot.mp3"
+      ]
+    },
+    {
+      "effect": "sting",
+      "source": "sting_v01_scary_hit.mp3",
+      "source_sha256": "268c4f9c06c4c1448417dfd5e6b5172dd99990cd232de593ff91d3ba13af2b64",
+      "original_seconds": 8.3592,
+      "processed": [
+        "sting_v01_scary_hit.mp3"
+      ]
+    },
+    {
+      "effect": "sting",
+      "source": "sting_v03_deep_boom.mp3",
+      "source_sha256": "4c0170408e73756057bc1fc8a6aa3feee0c73a7ed7a2310bf4d40966948cd9bb",
+      "original_seconds": 3.7084,
+      "processed": [
+        "sting_v03_deep_boom.mp3"
+      ]
+    },
+    {
+      "effect": "boom",
+      "source": "boom_v01_big_explosion.mp3",
+      "source_sha256": "06ac21fc14b360513de8f1d3c126a8c8db1586cd2cf9b5e6ad9219c49171a96f",
+      "original_seconds": 4.025,
+      "processed": [
+        "boom_v01_big_explosion.mp3"
+      ]
+    },
+    {
+      "effect": "boom",
+      "source": "boom_v02_huge_explosion.mp3",
+      "source_sha256": "66e46f31bcdd04463c6b2eecfb3098a49c8738603a9384b26d095f6d7ddf9d9d",
+      "original_seconds": 6.6351,
+      "processed": [
+        "boom_v02_huge_explosion.mp3"
+      ]
+    },
+    {
+      "effect": "boom",
+      "source": "boom_v03_massive_explosion.mp3",
+      "source_sha256": "5fbb877aecc3b60795ac06b27cb82bff1b4d7e6b5f9e766642a65bde8902a14a",
+      "original_seconds": 2.176,
+      "processed": [
+        "boom_v03_massive_explosion.mp3"
+      ]
+    },
+    {
+      "effect": "alarm",
+      "source": "alarm_v01_spaceship_alarm.mp3",
+      "source_sha256": "9ea1efdf18dadfbe04ea12388556113fe8c861f8285d956adf8fbf49842a9c5f",
+      "original_seconds": 7.6638,
+      "processed": [
+        "alarm_v01_spaceship_alarm.mp3"
+      ]
+    },
+    {
+      "effect": "bang",
+      "source": "bang_v03_hard_impact.mp3",
+      "source_sha256": "e54825f96c3053e6d4ef04982e3b144cda570892b14fa6bd6f8f5cb146802f49",
+      "original_seconds": 2.24,
+      "processed": [
+        "bang_v03_hard_impact.mp3"
+      ]
+    },
+    {
+      "effect": "knock",
+      "source": "knock_v02_knocks.mp3",
+      "source_sha256": "3784dec88cd6bfe8ffcf99f498afb614e40121fa08a3cd61e377c239e0df48a6",
+      "original_seconds": 1.5412,
+      "processed": [
+        "knock_v02_knocks.mp3"
+      ]
+    },
+    {
+      "effect": "shutter",
+      "source": "shutter_v01_shutter.mp3",
+      "source_sha256": "6c48ad3fcf1f7d4fda1842bd3e8501d312d3dbb57ee9f9c395ad2302a9eb197b",
+      "original_seconds": 0.882,
+      "processed": [
+        "shutter_v01_shutter.mp3"
+      ]
+    },
+    {
+      "effect": "shutter",
+      "source": "shutter_v02_shutter_alt.mp3",
+      "source_sha256": "139a2c1a68580f89caaa49a3d00b89ae3d132dd004480c5d81a85766c7ce3eb9",
+      "original_seconds": 0.6933,
+      "processed": [
+        "shutter_v02_shutter_alt.mp3"
+      ]
+    },
+    {
+      "effect": "shutter",
+      "source": "shutter_v03_camera_fx.mp3",
+      "source_sha256": "428c841844af17499cb298267b22d547e86ac9a5b39140e9f00036b3fef878e2",
+      "original_seconds": 0.4556,
+      "processed": [
+        "shutter_v03_camera_fx.mp3"
+      ]
+    },
+    {
+      "effect": "door",
+      "source": "door_v02_airlock.mp3",
+      "source_sha256": "396a5854eaba1a6ffb181b6a9f093953cbcf6de94e4371f905366735ef820d2b",
+      "original_seconds": 1.2829,
+      "processed": [
+        "door_v02_airlock.mp3"
+      ]
+    },
+    {
+      "effect": "door",
+      "source": "door_v03_heavy_close.mp3",
+      "source_sha256": "daae5278c27d4011623afb6f19491d18cf21bb9336e91a75a3ee5632149ceb00",
+      "original_seconds": 3.1619,
+      "processed": [
+        "door_v03_heavy_close.mp3"
+      ]
+    },
+    {
+      "effect": "door",
+      "source": "door_v01_sci_fi_open.mp3",
+      "source_sha256": "d9b311da1bd1dd022b4c4376a8a6aa308682d8e13ca2b08fa0e7656569f478b3",
+      "original_seconds": 2.8947,
+      "processed": [
+        "door_v01_sci_fi_open.mp3"
+      ]
+    },
+    {
+      "effect": "hum",
+      "source": "hum_v01_geiger.mp3",
+      "source_sha256": "c342d98195bb271eeb538acf3abd58a5b67b5e6259d0fa7f4e223e72fff934aa",
+      "original_seconds": 22.5234,
+      "processed": [
+        "hum_v01_geiger_hit01.mp3",
+        "hum_v01_geiger_hit02.mp3",
+        "hum_v01_geiger_hit03.mp3"
+      ]
+    },
+    {
+      "effect": "hum",
+      "source": "hum_v03_counter_click.mp3",
+      "source_sha256": "9f018c2db9327d216c8ca63e7dead3d1c1ad6810bfa03fabb8e4e5250d92f753",
+      "original_seconds": 1.7075,
+      "processed": [
+        "hum_v03_counter_click_hit01.mp3",
+        "hum_v03_counter_click_hit02.mp3",
+        "hum_v03_counter_click_hit03.mp3"
+      ]
+    }
+  ],
+  "bank": {
+    "alarm": [
+      {
+        "file": "alarm_v01_spaceship_alarm.mp3",
+        "source": "alarm_v01_spaceship_alarm.mp3",
+        "duration": 2.25,
+        "start": 0.05,
+        "end": 2.3,
+        "peak": -5.0
+      }
+    ],
+    "bad": [
+      {
+        "file": "bad_v01_error_buzzer.mp3",
+        "source": "bad_v01_error_buzzer.mp3",
+        "duration": 0.5,
+        "start": 0.0,
+        "end": 0.5,
+        "peak": -6.0
+      }
+    ],
+    "bang": [
+      {
+        "file": "bang_v03_hard_impact.mp3",
+        "source": "bang_v03_hard_impact.mp3",
+        "duration": 1.4,
+        "start": 0.12,
+        "end": 1.52,
+        "peak": -5.0
+      }
+    ],
+    "bash": [
+      {
+        "file": "bash_v01_punch_impact.mp3",
+        "source": "bash_v01_punch_impact.mp3",
+        "duration": 0.33,
+        "start": 0.0,
+        "end": 0.33,
+        "peak": -5.0
+      },
+      {
+        "file": "bash_v02_punch_short.mp3",
+        "source": "bash_v02_punch_short.mp3",
+        "duration": 0.38,
+        "start": 0.4,
+        "end": 0.78,
+        "peak": -5.0
+      }
+    ],
+    "bite": [
+      {
+        "file": "bite_v01_bite.mp3",
+        "source": "bite_v01_bite.mp3",
+        "duration": 0.64,
+        "start": 0.01,
+        "end": 0.65,
+        "peak": -5.0
+      },
+      {
+        "file": "bite_v03_short_bite.mp3",
+        "source": "bite_v03_short_bite.mp3",
+        "duration": 0.29,
+        "start": 0.15,
+        "end": 0.44,
+        "peak": -5.0
+      }
+    ],
+    "boom": [
+      {
+        "file": "boom_v01_big_explosion.mp3",
+        "source": "boom_v01_big_explosion.mp3",
+        "duration": 3.8,
+        "start": 0.0,
+        "end": 3.8,
+        "peak": -5.63
+      },
+      {
+        "file": "boom_v02_huge_explosion.mp3",
+        "source": "boom_v02_huge_explosion.mp3",
+        "duration": 3.8,
+        "start": 0.23,
+        "end": 4.03,
+        "peak": -6.3
+      },
+      {
+        "file": "boom_v03_massive_explosion.mp3",
+        "source": "boom_v03_massive_explosion.mp3",
+        "duration": 2.166,
+        "start": 0.01,
+        "end": 2.176,
+        "peak": -5.0
+      }
+    ],
+    "click": [
+      {
+        "file": "click_v01_ui_click.mp3",
+        "source": "click_v01_ui_click.mp3",
+        "duration": 0.19,
+        "start": 0.0,
+        "end": 0.19,
+        "peak": -8.0
+      },
+      {
+        "file": "click_v02_button.mp3",
+        "source": "click_v02_button.mp3",
+        "duration": 0.19,
+        "start": 0.13,
+        "end": 0.32,
+        "peak": -8.0
+      },
+      {
+        "file": "click_v03_sci_fi_button.mp3",
+        "source": "click_v03_sci_fi_button.mp3",
+        "duration": 0.13,
+        "start": 0.03,
+        "end": 0.16,
+        "peak": -8.0
+      }
+    ],
+    "decoy": [
+      {
+        "file": "decoy_v02_radar.mp3",
+        "source": "decoy_v02_radar.mp3",
+        "duration": 0.46,
+        "start": 0.31,
+        "end": 0.77,
+        "peak": -6.0
+      }
+    ],
+    "door": [
+      {
+        "file": "door_v01_sci_fi_open.mp3",
+        "source": "door_v01_sci_fi_open.mp3",
+        "duration": 1.8,
+        "start": 0.0,
+        "end": 1.8,
+        "peak": -5.0
+      },
+      {
+        "file": "door_v02_airlock.mp3",
+        "source": "door_v02_airlock.mp3",
+        "duration": 1.19,
+        "start": 0.0,
+        "end": 1.19,
+        "peak": -5.0
+      },
+      {
+        "file": "door_v03_heavy_close.mp3",
+        "source": "door_v03_heavy_close.mp3",
+        "duration": 1.8,
+        "start": 0.08,
+        "end": 1.88,
+        "peak": -5.0
+      }
+    ],
+    "drone": [
+      {
+        "file": "drone_v02_metallic_air.wav",
+        "source": "drone_v02_metallic_air.mp3",
+        "duration": 11.48,
+        "start": 0.0,
+        "end": 2.04,
+        "peak": -12.35
+      }
+    ],
+    "fire": [
+      {
+        "file": "fire_v01_crackling.mp3",
+        "source": "fire_v01_crackling.mp3",
+        "duration": 3.7,
+        "start": 0.42,
+        "end": 4.12,
+        "peak": -5.0
+      },
+      {
+        "file": "fire_v02_burning.mp3",
+        "source": "fire_v02_burning.mp3",
+        "duration": 1.7116,
+        "start": 0.32,
+        "end": 2.032,
+        "peak": -5.0
+      },
+      {
+        "file": "fire_v03_crackle_whoosh.mp3",
+        "source": "fire_v03_crackle_whoosh.mp3",
+        "duration": 0.44,
+        "start": 0.25,
+        "end": 0.69,
+        "peak": -5.0
+      }
+    ],
+    "flash": [
+      {
+        "file": "flash_v01_flash.mp3",
+        "source": "flash_v01_flash.mp3",
+        "duration": 1.1,
+        "start": 0.09,
+        "end": 1.19,
+        "peak": -5.0
+      },
+      {
+        "file": "flash_v02_vintage_flash.mp3",
+        "source": "flash_v02_vintage_flash.mp3",
+        "duration": 1.0494,
+        "start": 0.1,
+        "end": 1.149,
+        "peak": -5.0
+      },
+      {
+        "file": "flash_v03_flash_alt.mp3",
+        "source": "flash_v03_flash_alt.mp3",
+        "duration": 0.5273,
+        "start": 0.03,
+        "end": 0.557,
+        "peak": -5.0
+      }
+    ],
+    "gun": [
+      {
+        "file": "gun_v01_single_shot.mp3",
+        "source": "gun_v01_single_shot.mp3",
+        "duration": 0.16,
+        "start": 0.06,
+        "end": 0.22,
+        "peak": -5.0
+      },
+      {
+        "file": "gun_v02_gunshot.mp3",
+        "source": "gun_v02_gunshot.mp3",
+        "duration": 0.16,
+        "start": 1.09,
+        "end": 1.25,
+        "peak": -5.0
+      },
+      {
+        "file": "gun_v03_pistol_shot.mp3",
+        "source": "gun_v03_pistol_shot.mp3",
+        "duration": 0.16,
+        "start": 0.02,
+        "end": 0.18,
+        "peak": -5.0
+      }
+    ],
+    "heart": [
+      {
+        "file": "heart_v01_single_beat.mp3",
+        "source": "heart_v01_single_beat.mp3",
+        "duration": 0.5,
+        "start": 0.0,
+        "end": 0.5,
+        "peak": -5.0
+      },
+      {
+        "file": "heart_v02_fast_heartbeat_hit01.mp3",
+        "source": "heart_v02_fast_heartbeat.mp3",
+        "duration": 0.5,
+        "start": 0.0,
+        "end": 0.5,
+        "peak": -5.0
+      },
+      {
+        "file": "heart_v02_fast_heartbeat_hit02.mp3",
+        "source": "heart_v02_fast_heartbeat.mp3",
+        "duration": 0.5,
+        "start": 1.02,
+        "end": 1.52,
+        "peak": -5.27
+      },
+      {
+        "file": "heart_v02_fast_heartbeat_hit03.mp3",
+        "source": "heart_v02_fast_heartbeat.mp3",
+        "duration": 0.5,
+        "start": 2.02,
+        "end": 2.52,
+        "peak": -5.15
+      }
+    ],
+    "hum": [
+      {
+        "file": "hum_v01_geiger_hit01.mp3",
+        "source": "hum_v01_geiger.mp3",
+        "duration": 0.38,
+        "start": 0.18,
+        "end": 0.56,
+        "peak": -6.0
+      },
+      {
+        "file": "hum_v01_geiger_hit02.mp3",
+        "source": "hum_v01_geiger.mp3",
+        "duration": 0.38,
+        "start": 0.73,
+        "end": 1.11,
+        "peak": -6.0
+      },
+      {
+        "file": "hum_v01_geiger_hit03.mp3",
+        "source": "hum_v01_geiger.mp3",
+        "duration": 0.38,
+        "start": 1.22,
+        "end": 1.6,
+        "peak": -6.0
+      },
+      {
+        "file": "hum_v03_counter_click_hit01.mp3",
+        "source": "hum_v03_counter_click.mp3",
+        "duration": 0.38,
+        "start": 0.0,
+        "end": 0.38,
+        "peak": -6.0
+      },
+      {
+        "file": "hum_v03_counter_click_hit02.mp3",
+        "source": "hum_v03_counter_click.mp3",
+        "duration": 0.38,
+        "start": 0.54,
+        "end": 0.92,
+        "peak": -6.0
+      },
+      {
+        "file": "hum_v03_counter_click_hit03.mp3",
+        "source": "hum_v03_counter_click.mp3",
+        "duration": 0.38,
+        "start": 1.07,
+        "end": 1.45,
+        "peak": -6.0
+      }
+    ],
+    "jingle": [
+      {
+        "file": "jingle_v01_keychain_hit01.mp3",
+        "source": "jingle_v01_keychain.mp3",
+        "duration": 0.48,
+        "start": 0.04,
+        "end": 0.52,
+        "peak": -6.0
+      },
+      {
+        "file": "jingle_v01_keychain_hit02.mp3",
+        "source": "jingle_v01_keychain.mp3",
+        "duration": 0.48,
+        "start": 0.71,
+        "end": 1.19,
+        "peak": -6.0
+      },
+      {
+        "file": "jingle_v01_keychain_hit03.mp3",
+        "source": "jingle_v01_keychain.mp3",
+        "duration": 0.48,
+        "start": 1.32,
+        "end": 1.8,
+        "peak": -6.0
+      }
+    ],
+    "kill": [
+      {
+        "file": "kill_v01_creature_death.mp3",
+        "source": "kill_v01_creature_death.mp3",
+        "duration": 2.2,
+        "start": 0.0,
+        "end": 2.2,
+        "peak": -5.0
+      }
+    ],
+    "knock": [
+      {
+        "file": "knock_v02_knocks.mp3",
+        "source": "knock_v02_knocks.mp3",
+        "duration": 1.3,
+        "start": 0.18,
+        "end": 1.48,
+        "peak": -5.0
+      }
+    ],
+    "launch": [
+      {
+        "file": "launch_v01_rocket_launch.mp3",
+        "source": "launch_v01_rocket_launch.mp3",
+        "duration": 6.2,
+        "start": 0.22,
+        "end": 6.42,
+        "peak": -5.0
+      },
+      {
+        "file": "launch_v03_launch_alt.mp3",
+        "source": "launch_v03_launch_alt.mp3",
+        "duration": 6.2,
+        "start": 0.0,
+        "end": 6.2,
+        "peak": -5.0
+      }
+    ],
+    "ok": [
+      {
+        "file": "ok_v01_positive_beep.mp3",
+        "source": "ok_v01_positive_beep.mp3",
+        "duration": 0.57,
+        "start": 0.08,
+        "end": 0.65,
+        "peak": -6.0
+      },
+      {
+        "file": "ok_v02_confirmation.mp3",
+        "source": "ok_v02_confirmation.mp3",
+        "duration": 0.85,
+        "start": 1.86,
+        "end": 2.71,
+        "peak": -6.0
+      },
+      {
+        "file": "ok_v03_correct_ping.mp3",
+        "source": "ok_v03_correct_ping.mp3",
+        "duration": 0.85,
+        "start": 0.12,
+        "end": 0.97,
+        "peak": -6.0
+      }
+    ],
+    "power": [
+      {
+        "file": "power_v01_power_down.mp3",
+        "source": "power_v01_power_down.mp3",
+        "duration": 1.5124,
+        "start": 0.2,
+        "end": 1.712,
+        "peak": -5.0
+      },
+      {
+        "file": "power_v02_generator.mp3",
+        "source": "power_v02_generator.mp3",
+        "duration": 2.6,
+        "start": 0.23,
+        "end": 2.83,
+        "peak": -5.0
+      },
+      {
+        "file": "power_v03_electric_spark.mp3",
+        "source": "power_v03_electric_spark.mp3",
+        "duration": 2.31,
+        "start": 0.0,
+        "end": 2.31,
+        "peak": -5.0
+      }
+    ],
+    "radio": [
+      {
+        "file": "radio_v01_radio_click.mp3",
+        "source": "radio_v01_radio_click.mp3",
+        "duration": 0.25,
+        "start": 0.11,
+        "end": 0.36,
+        "peak": -7.0
+      },
+      {
+        "file": "radio_v02_radio_switch.mp3",
+        "source": "radio_v02_radio_switch.mp3",
+        "duration": 0.216,
+        "start": 0.0,
+        "end": 0.216,
+        "peak": -7.0
+      },
+      {
+        "file": "radio_v03_static_clicks.mp3",
+        "source": "radio_v03_static_clicks.mp3",
+        "duration": 0.4,
+        "start": 0.14,
+        "end": 0.54,
+        "peak": -7.0
+      }
+    ],
+    "shutter": [
+      {
+        "file": "shutter_v01_shutter.mp3",
+        "source": "shutter_v01_shutter.mp3",
+        "duration": 0.65,
+        "start": 0.04,
+        "end": 0.69,
+        "peak": -5.0
+      },
+      {
+        "file": "shutter_v02_shutter_alt.mp3",
+        "source": "shutter_v02_shutter_alt.mp3",
+        "duration": 0.4133,
+        "start": 0.28,
+        "end": 0.693,
+        "peak": -5.0
+      },
+      {
+        "file": "shutter_v03_camera_fx.mp3",
+        "source": "shutter_v03_camera_fx.mp3",
+        "duration": 0.4556,
+        "start": 0.0,
+        "end": 0.456,
+        "peak": -5.0
+      }
+    ],
+    "static": [
+      {
+        "file": "static_v01_radio_static.mp3",
+        "source": "static_v01_radio_static.mp3",
+        "duration": 0.7607,
+        "start": 0.0,
+        "end": 0.761,
+        "peak": -6.0
+      },
+      {
+        "file": "static_v03_cb_static.mp3",
+        "source": "static_v03_cb_static.mp3",
+        "duration": 1.25,
+        "start": 0.0,
+        "end": 1.25,
+        "peak": -6.0
+      }
+    ],
+    "step": [
+      {
+        "file": "step_v01_heavy_boot_hit01.mp3",
+        "source": "step_v01_heavy_boot.mp3",
+        "duration": 0.24,
+        "start": 0.11,
+        "end": 0.35,
+        "peak": -7.0
+      },
+      {
+        "file": "step_v01_heavy_boot_hit02.mp3",
+        "source": "step_v01_heavy_boot.mp3",
+        "duration": 0.24,
+        "start": 0.85,
+        "end": 1.09,
+        "peak": -7.0
+      },
+      {
+        "file": "step_v01_heavy_boot_hit03.mp3",
+        "source": "step_v01_heavy_boot.mp3",
+        "duration": 0.24,
+        "start": 1.57,
+        "end": 1.81,
+        "peak": -7.0
+      },
+      {
+        "file": "step_v03_walking_hit01.mp3",
+        "source": "step_v03_walking.mp3",
+        "duration": 0.24,
+        "start": 0.06,
+        "end": 0.3,
+        "peak": -7.0
+      },
+      {
+        "file": "step_v03_walking_hit02.mp3",
+        "source": "step_v03_walking.mp3",
+        "duration": 0.24,
+        "start": 0.62,
+        "end": 0.86,
+        "peak": -7.0
+      },
+      {
+        "file": "step_v03_walking_hit03.mp3",
+        "source": "step_v03_walking.mp3",
+        "duration": 0.24,
+        "start": 1.14,
+        "end": 1.38,
+        "peak": -7.0
+      }
+    ],
+    "sting": [
+      {
+        "file": "sting_v01_scary_hit.mp3",
+        "source": "sting_v01_scary_hit.mp3",
+        "duration": 2.15,
+        "start": 0.15,
+        "end": 2.3,
+        "peak": -5.0
+      },
+      {
+        "file": "sting_v03_deep_boom.mp3",
+        "source": "sting_v03_deep_boom.mp3",
+        "duration": 2.15,
+        "start": 0.0,
+        "end": 2.15,
+        "peak": -5.0
+      }
+    ],
+    "stun": [
+      {
+        "file": "stun_v01_electric_shock.mp3",
+        "source": "stun_v01_electric_shock.mp3",
+        "duration": 1.15,
+        "start": 0.03,
+        "end": 1.18,
+        "peak": -5.0
+      },
+      {
+        "file": "stun_v02_electricity.mp3",
+        "source": "stun_v02_electricity.mp3",
+        "duration": 1.15,
+        "start": 0.16,
+        "end": 1.31,
+        "peak": -5.0
+      }
+    ],
+    "stutter": [
+      {
+        "file": "stutter_v02_lost_alarm.mp3",
+        "source": "stutter_v02_lost_alarm.mp3",
+        "duration": 0.5769,
+        "start": 0.05,
+        "end": 0.627,
+        "peak": -5.0
+      },
+      {
+        "file": "stutter_v03_broken_signal.mp3",
+        "source": "stutter_v03_broken_signal.mp3",
+        "duration": 1.25,
+        "start": 0.01,
+        "end": 1.26,
+        "peak": -5.0
+      }
+    ],
+    "vent": [
+      {
+        "file": "vent_v01_rumbling.mp3",
+        "source": "vent_v01_rumbling.mp3",
+        "duration": 1.28,
+        "start": 0.0,
+        "end": 1.28,
+        "peak": -5.0
+      },
+      {
+        "file": "vent_v02_air_release.mp3",
+        "source": "vent_v02_air_release.mp3",
+        "duration": 2.7,
+        "start": 0.14,
+        "end": 2.84,
+        "peak": -5.0
+      },
+      {
+        "file": "vent_v03_machinery.mp3",
+        "source": "vent_v03_machinery.mp3",
+        "duration": 2.7,
+        "start": 0.06,
+        "end": 2.76,
+        "peak": -5.0
+      }
+    ],
+    "winch": [
+      {
+        "file": "winch_v01_hydraulic.mp3",
+        "source": "winch_v01_hydraulic.mp3",
+        "duration": 2.0,
+        "start": 0.27,
+        "end": 2.27,
+        "peak": -5.0
+      },
+      {
+        "file": "winch_v02_mechanical_arm.mp3",
+        "source": "winch_v02_mechanical_arm.mp3",
+        "duration": 2.0,
+        "start": 1.66,
+        "end": 3.66,
+        "peak": -5.0
+      },
+      {
+        "file": "winch_v03_motor.mp3",
+        "source": "winch_v03_motor.mp3",
+        "duration": 2.0,
+        "start": 0.0,
+        "end": 2.0,
+        "peak": -6.02
+      }
+    ]
+  }
+}
