@@ -24,6 +24,8 @@ No build step. Serve the folder over HTTP, for example `npm start`, and open the
 | `src/animate.js` | Walking, gestures and hands for the crew, movement for the Keys |
 | `src/net.js` | Private rooms over PeerJS, host handover |
 | `src/ui.js`, `src/icons.js`, `src/main.js` | Interface, icons, input and loop |
+| `src/tasks.js` | The seven short tasks: canvas machines with their own hint, and the panel around them |
+| `src/outro.js`, `src/sets.js` | Closing film: shots, plan per ending, and the sets built for it |
 | `src/audio.js` | Synthesised sound and the two recordings in `assets/audio` |
 | `assets/models` | One GLB per character. The five astronauts share a 17 bone skeleton |
 
@@ -32,7 +34,7 @@ Characters and Keys are adapted from [Jupiter 2011 incident](https://sketchfab.c
 Three.js and PeerJS are MIT licensed. B612 uses the SIL Open Font License.
 
 ## Closing film
-Every mission ends with a film cut to the song (`src/outro.js`, marks in `MARK`). Mateo home: `song-music.mp3`. Mateo not home: `song-lyrics.mp3`, vocals alone until 13 s. Name, titles and credits are in `src/story.js` (`MAKER`, `PLATES`, `CREDITS`).
+Every mission ends with a film cut to the song (`src/outro.js`, cuts in `CUT`). Mateo home: `song-music.mp3`. Mateo not home: `song-lyrics.mp3`, vocals alone until 13 s. `SHOTS` holds every scene, `PLAN` what an ending can open with, `AFTER` the scenes that sometimes follow the song. The text is a letter: `LETTERS` in `src/story.js` has several per ending, and every line names the scenes it fits. Test mode, tab Endings, plays any ending, version or single scene.
 
 ## Music
 `lobby.mp3` plays in the menus, `tension.mp3` during chases, gunfire, faults and the evacuation. Loop points are in `LOOPS` in `src/audio.js`; what counts as danger is `suspense` in `src/main.js`.

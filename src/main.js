@@ -88,24 +88,29 @@ function polaroid(c) { if (!c) return; const d = el('<div class="photo pola"></d
 // The group photo develops in front of you, then goes into the pocket
 function develop(c, date) { if (!c) return; const d = el(`<div class="dev"><span>${date}</span></div>`), i = document.createElement('canvas'); i.width = c.width; i.height = c.height; i.getContext('2d').drawImage(c, 0, 0); d.prepend(i); document.body.append(d); setTimeout(() => d.remove(), 5000); }
 function chapter(i) { const p = G.S.phase; UI.close(); if (i === 0 && G.S.s.mode === 'joe') setTimeout(() => G.on && !UI.busy() && UI.role(job()), 2500); holdE = false; document.body.classList.toggle('tape', p.id === 'tape'); if (p.id === 'tape') { A.sfx('power'); UI.card('', 500); } else if (p.id === 'evac') { A.sfx('alarm'); UI.note('Six minutes. Get everyone out'); A.songs(); preload(); } else { if (i === 1) A.sfx('launch'); UI.card(`<h2>${p.date}</h2><h1>${p.title}</h1>`, 2400); } }
-async function ending(e) {
-  G.over = true; UI.close(); document.exitPointerLock?.(); $('#hud').hidden = stickEl.hidden = true; const wait = t => new Promise(r => setTimeout(r, t)), run = G.run;
-  const film = A.songReady(e.on.includes('mateo') ? 'music' : 'lyrics'); A.mood(0, 0); A.hush(); tense = 0; A.music('tension', 0, .5); A.sfx(e.on.length ? 'launch' : 'boom'); UI.card(`<h2>07:3${e.on.length ? '5' : '6'}</h2><h1>${e.on.length ? 'Clamps released' : 'Signal lost'}</h1><p>${e.on.length ? e.on.map(r => INFO[r].short).join(', ') + ' aboard' : ''}</p>`, 0); await wait(3000); const song = await Promise.race([film, wait(6000)]); if (run !== G.run) return;
-  $('#roll').innerHTML = ''; $('#core').hidden = true; G.outro = new Outro(view, G.S, G.photos, $('#outro')); A.songPlay(song); $('#card').hidden = true; await new Promise(done => { G.outDone = done; const k = $('#skip'); k.hidden = false; k.onclick = () => { G.outro?.close(); G.outro = null; A.songStop(); done(); }; }); $('#skip').hidden = true; if (run !== G.run) return;
-  UI.card(UI.results(G.S, G.me), 0); G.S.s.photos.forEach((r, i) => G.photos[i] ||= view.photo(G.S, r)); UI.gallery(G.S, G.photos, $('#card')); if (e.on.includes('case') && UI.found(FILES.length - 1) != null) { A.sfx('stutter'); UI.note('New recording: Eleven seconds'); } $('#again').onclick = leave;
+async function ending(e) { const run = G.run; if (e.on.length) UI.card('', 0); await theatre(G.S, { intro: 1 }); if (run === G.run) leave(); }
+// Plays the film and then the results. Resolves when the player is done with it. o: take, after, only (see outro.js), intro, test (buttons of test mode)
+async function theatre(S, o = {}) {
+  G.over = true; UI.close(); document.exitPointerLock?.(); $('#hud').hidden = stickEl.hidden = true; $('#roll').innerHTML = ''; $('#core').hidden = true; A.mood(0, 0); A.hush(); tense = 0; A.music('tension', 0, .5); A.music('lobby', 0, .5); const run = G.run, e = S.s.end, pics = o.photos || G.photos, menu = $('#menu').hidden; $('#menu').hidden = true; const wait = t => new Promise(r => setTimeout(r, t)), skip = $('#skip'), live = () => run === G.run, off = () => { G.outro?.close(); G.outro = null; }, out = () => { off(); $('#card').hidden = true; $('#menu').hidden = menu; G.over = false; return 'back'; };
+  for (let take = o.take ?? e.take ?? 0; ; ) {
+    const song = o.only ? null : A.songReady(e.on.includes('mateo') ? 'music' : 'lyrics'); UI.card('', 0); if (o.intro) { A.sfx(e.on.length ? 'launch' : 'boom'); await wait(2600); o.intro = 0; } const reel = song && await Promise.race([song, wait(6000)]); if (!live()) return; off(); await wait(30); if (!live()) return;
+    G.outro = new Outro(view, S, pics, $('#outro'), { take, after: o.after, only: o.only, sfx: A.sfx, quiet: () => A.songStop(.3) }); if (reel) A.songPlay(reel); $('#card').hidden = true; await new Promise(y => { G.outDone = y; skip.hidden = false; skip.textContent = o.only ? 'Back' : 'Skip'; skip.onclick = y; }); G.outDone = null; skip.hidden = true; if (!live()) return; A.songStop(); if (o.only) return out();
+    G.outro?.finish(); S.s.photos.forEach((r, i) => { pics[i] ||= G.outro.picture(S, r); }); UI.card(UI.results(S, G.S && G.me, o.test), 0); UI.gallery(S, pics, $('.fin-p')); if (!o.test && e.on.includes('case') && UI.found(FILES.length - 1) != null) { A.sfx('stutter'); UI.note('New recording: Eleven seconds'); }
+    const pick = await new Promise(y => document.querySelectorAll('.fin [data-a]').forEach(b => b.onclick = () => y(b.dataset.a))); if (!live()) return; if (pick === 'back') return out(); if (pick === 'next') take++;
+  }
 }
 
 // ---- frame ------------------------------------------------------------------
 let last = performance.now(), fps = 60;
 function frame(now) {
   requestAnimationFrame(frame); let dt = Math.min(.1, (now - last) / 1000); last = now; if (!view?.actors.mateo) return; fps += (1 / Math.max(dt, .001) - fps) * .02;
-  if (!G.S) { title(dt); return; } step(dt); if (G.outro) { if (!G.outro.frame(dt, A.songAt())) { G.outro = null; A.songStop(.3); G.outDone?.(); } return; } if (G.over || !G.S) return;
+  if (G.S) step(dt); if (G.outro) { if (!G.outro.frame(dt, A.songAt())) G.outDone?.(); return; } if (!G.S) { if (!G.over) title(dt); return; } if (G.over || !G.S) return;
   camera(dt); const p = G.S.s.p[G.me]; G.hurt = Math.max(0, (G.hurt || 0) - dt * 2.5); view.render(G.S, G.me, dt, { feed: UI.busy()?.cam, tape: G.S.s.ph === 5, hurt: Math.max(G.hurt, p.st === 'down' ? .7 : p.grab ? .5 : Math.max(0, .35 - p.hp / 100)) }); waypoint();
 }
 // The host keeps simulating in a background tab, because the other players depend on it
 setInterval(() => { if (document.hidden && G.S && G.host && G.net) { const n = performance.now(), dt = Math.min(1.2, (n - last) / 1000); last = n; step(dt); } }, 100);
 function step(dt) {
-  const S = G.S, s = S.s; if (G.host) { if (!s.end) { acc += dt * G.rate; while (acc >= .05 && !s.end) { G.adm?.before(S); S.tick(.05); acc -= .05; } } evq.push(...S.ev.splice(0)); }
+  const S = G.S, s = S.s; if (G.host) { if (!s.end && !G.over) { acc += dt * G.rate; while (acc >= .05 && !s.end) { G.adm?.before(S); S.tick(.05); acc -= .05; } } evq.push(...S.ev.splice(0)); }
   const ev = evq; evq = []; if (G.host && G.net) { snapT += dt; G.out = (G.out || []).concat(ev); if (snapT > .08) { snapT = 0; G.net.send(JSON.stringify({ k: 's', s: slim(s), e: G.out })); G.out = []; } ckT += dt; if (ckT > 5) { ckT = 0; G.net.send(JSON.stringify({ k: 'ck', s, order: [...G.net.links.keys()], roles: G.roles })); } } G.net?.check(); for (const e of ev) onEvent(e); if (!G.S || G.over) return;
   move(dt); if (G.host) S.input(G.me, mine()); else { sendT += dt; if (sendT > .06) { sendT = 0; G.net?.send(JSON.stringify({ k: 'in', ...mine() })); } } if (!UI.busy() && document.visibilityState === 'visible') G.opt = S.options(s.p[G.me])[0]; if ((G.gt2 = (G.gt2 || 0) - dt) < 0) { G.gt2 = .25; const o = G.goal?.id || G.goal?.st, g = G.goal = UI.target(S, G.me, G.x, G.z); if (g && o !== (g.id || g.st)) UI.fresh(); route(g && STATION[g.st]); } G.main = mainMode(); UI.hud(S, G.me, G); UI.cooldowns(S, G.me); UI.snap(s, G.me, k => act('pose', k)); G.adm?.frame(dt); sounds(dt);
 }
@@ -207,7 +212,7 @@ let diff = 1; function solo(r) {
   const draw = q => { r = q; if (sel !== q) { sel = q; pose(q); A.sfx('click'); } const m = menu(`${back}${line(r)}${sheet(r, `${seg('d', diff, [[.7, 'Easy'], [1, 'Normal'], [1.3, 'Hard']])}<button class="go" id="go">Start</button>`)}`, draw); m.querySelectorAll('[data-r]').forEach(b => b.onclick = () => draw(b.dataset.r)); wireSeg(m, (k, v) => diff = +v); m.querySelector('#bk').onclick = () => home(); m.querySelector('#go').onclick = () => begin(r, new Sim({ humans: [r], diff }), true); }; draw(r);
 }
 // test tools: seven taps on the title, the word gubby typed on the title screen, or ?admin in the address
-function openAdmin() { G.adm ||= new Admin({ G, Sim, view, controls, start: begin }); A.sfx('ok'); if (!G.S) home('Test mode'); } let word = ''; addEventListener('keydown', e => { if (G.S || e.key.length !== 1) return; word = (word + e.key.toLowerCase()).slice(-5); if (word === 'gubby' && !G.adm) openAdmin(); });
+function openAdmin() { G.adm ||= new Admin({ G, Sim, view, controls, start: begin, theatre, back: () => { view.fov = 0; view.sizeKey = ''; if (!G.S) return home('Test mode'); $('#hud').hidden = false; stickEl.hidden = !touch; A.music('lobby', 0, .1); } }); A.sfx('ok'); if (!G.S) home('Test mode'); } let word = ''; addEventListener('keydown', e => { if (G.S || e.key.length !== 1) return; word = (word + e.key.toLowerCase()).slice(-5); if (word === 'gubby' && !G.adm) openAdmin(); });
 const taken = me => { const t = {}; for (const id in G.roles) if (id !== me && G.roles[id]) t[G.roles[id]] = 1; return t; };
 function lobby() {
   const id = G.net.id, r = G.roles[id] || 'mateo', n = Object.keys(G.roles).length, off = taken(id); if (sel !== r) { sel = r; pose(r); } const pick = q => { if (off[q]) return; if (G.net.isHost) { G.roles[id] = q; share(); } else G.net.send(JSON.stringify({ k: 'role', r: q })); };

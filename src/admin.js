@@ -1,9 +1,10 @@
 // Test mode. Opened from the title screen; drives the same simulation the players use
 import { ROLES, INFO, MODES, TWISTS, VOTES, INCIDENTS, FAULTS, ENDINGS, FILES, PHASES } from './story.js';
-import { ask, trouble, incident } from './drama.js'; import { ROOM, STATION, walk } from './world.js'; import { GESTURES } from './animate.js'; import { icon } from './icons.js'; import * as UI from './ui.js';
-const KINDS = ['timing', 'seq', 'tune', 'wires', 'pump', 'steady', 'sort'], HULL = { hull: [104, 0], callisto: [205, 2] }, TABS = { crew: 'Crew', you: 'You', keys: 'Keys', story: 'Story', more: 'More' };
+import { ask, trouble, incident } from './drama.js'; import { ROOM, STATION, walk } from './world.js'; import { GESTURES } from './animate.js'; import { icon } from './icons.js'; import { KINDS } from './tasks.js'; import { scenes, AFTER } from './outro.js'; import * as UI from './ui.js';
+const HULL = { hull: [104, 0], callisto: [205, 2] }, TABS = { crew: 'Crew', you: 'You', keys: 'Keys', story: 'Story', end: 'Endings', more: 'More' };
+const SCENES = { away: 'The ship, far away', farewell: 'The pod leaves', drift: 'The pod drifts', earth: 'Earth', derelict: 'The dead ship', fall: 'Into Jupiter', hall: 'Keys in the corridor', mugs: 'Loose cups', bridge: 'Empty bridge', lastlight: 'The last lamp', photofloat: 'The floating photo', body: 'The one who stayed', window: 'At the window', lever: 'The latch', wave: 'The wave', left: 'Left behind', aboard: 'All aboard', facing: 'A quiet face', seats: 'Empty seats', specimen: 'The specimen', carrier: 'Joe and the case', doubles: 'Two of them', gate: 'The gate', sea: 'The raft', seawide: 'The raft, far away', roof: 'The roof', roofdawn: 'The roof at dawn', control: 'Mission control', candles: 'Candles', portrait: 'One portrait', door: 'The door', doortwice: 'The door, twice', empty: 'Nobody comes home', drawing: 'The drawing', photo: 'The photograph', knock: 'The knock', twin: 'The copy walks', feed: 'Camera four', signal: 'A signal', telescope: 'Through the telescope', lock: 'The lock turns' };
 export class Admin {
-  constructor(h) { Object.assign(this, h); this.on = {}; this.tab = 'crew'; this.live = []; this.set = { r: 'mateo', mode: 'classic', diff: 1, seed: '', force: new Set() }; this.n = null; addEventListener('keydown', e => { if (e.code === 'Backquote' && this.G.on) this.toggle(); }); }
+  constructor(h) { Object.assign(this, h); this.on = {}; this.tab = 'crew'; this.live = []; this.set = { r: 'mateo', mode: 'classic', diff: 1, seed: '', force: new Set() }; this.film = { e: 'rescue', on: [...ROLES], cam: 'mateo', take: 0, after: 'any' }; this.n = null; addEventListener('keydown', e => { if (e.code === 'Backquote' && this.G.on) this.toggle(); }); }
   get S() { return this.G.S; } get p() { return this.S.s.p[this.G.me]; }
   btn(t, f, on, c = '') { const b = UI.el(`<button class="${c} ${on ? 'on' : ''}">${t && t[0].toUpperCase() + t.slice(1)}</button>`); b.onclick = e => { e.stopPropagation(); f(b); }; return b; }
   row(t, items) { const n = UI.el(`<section><h4>${t}</h4><div></div></section>`); n.lastChild.append(...items.filter(Boolean)); this.n.append(n); return n.lastChild; }
@@ -15,13 +16,13 @@ export class Admin {
   // ---- on the title screen: put a mission together
   home(m) { this.close(); const b = UI.el(`<button class="tool on" aria-label="Test mode">${icon('wrench')}</button>`); b.onclick = () => this.n ? this.close() : this.setup(); m.querySelector('.corner')?.prepend(b); }
   setup() {
-    const q = this.set, pick = (k, v, t) => this.btn(t, () => { q[k] = v; this.setup(); }, q[k] === v), flag = (v, t, not = []) => this.btn(t, () => { if (!q.force.delete(v)) { not.forEach(x => q.force.delete(x)); q.force.add(v); } this.setup(); }, q.force.has(v)); this.sheet('Test mission');
+    const q = this.set, pick = (k, v, t) => this.btn(t, () => { q[k] = v; this.setup(); }, q[k] === v), flag = (v, t, not = []) => this.btn(t, () => { if (!q.force.delete(v)) { not.forEach(x => q.force.delete(x)); q.force.add(v); } this.setup(); }, q.force.has(v)); this.tab = 'setup'; this.sheet('Test mission'); this.row('Skip the mission', [this.btn('Endings and film scenes', () => this.studio())]);
     this.row('Play as', ROLES.map(r => pick('r', r, INFO[r].short))); this.row('Mode', Object.entries(MODES).map(([k, v]) => pick('mode', k, v[0]))); this.row('Difficulty', [[.7, 'Easy'], [1, 'Normal'], [1.3, 'Hard']].map(([v, t]) => pick('diff', v, t)));
     this.row('Keys, empty is random', Object.keys(TWISTS).map(k => flag(k, k))); this.row('August 24, empty is random', [flag('hull', 'Hull walk', ['watch']), flag('watch', 'Night watch', ['hull'])]); this.row('Votes, empty is random', ['battery', 'locker', 'signal', 'plate'].map((k, i, a) => flag(k, k, [a[i ^ 1]])).concat(['core', 'hole'].map((k, i, a) => flag(k, k, [a[i ^ 1]]))));
     const s = UI.el(`<input inputmode="numeric" placeholder="Random seed" value="${q.seed}">`), f = UI.el('<footer></footer>'); s.oninput = () => { q.seed = s.value.replace(/\D/g, ''); }; f.append(s, this.btn('Start', () => { this.close(); const S = new this.Sim({ humans: [q.r], diff: q.diff, mode: q.mode, force: [...q.force].join(','), ...(q.seed ? { seed: +q.seed } : {}) }); this.start(q.r, S, true); }, 1)); this.n.append(f);
   }
   // ---- in the mission
-  begin() { this.close(); this.on = {}; this.G.rate = 1; const b = UI.el(`<button class="tool" aria-label="Test mode">${icon('wrench')}</button>`); b.onclick = () => this.toggle(); UI.$('#tools').prepend(b); }
+  begin() { this.close(); if (!TABS[this.tab]) this.tab = 'crew'; this.on = {}; this.G.rate = 1; const b = UI.el(`<button class="tool" aria-label="Test mode">${icon('wrench')}</button>`); b.onclick = () => this.toggle(); UI.$('#tools').prepend(b); }
   toggle() { this.n ? this.close() : this.panel(); }
   before(S) { // runs ahead of every step of the simulation
     const s = S.s, o = this.on, p = s.p[this.G.me]; if (o.god) { p.hp = 100; p.grab = 0; if (p.st !== 'ok' && p.st !== 'gone') p.st = 'ok'; p.cd.fill(0); p.film = 30; p.ammo = 288; p.mag = 96; this.G.stam = 1; }
@@ -35,10 +36,27 @@ export class Admin {
   nearest() { const s = this.S.s, G = this.G, d = r => Math.hypot(s.p[r].x - G.x, s.p[r].z - G.z); return ROLES.filter(r => r !== G.me).sort((a, b) => d(a) - d(b))[0]; }
   jump(i) { const S = this.S, s = S.s; s.launch = 0; s.lever = null; s.vote = null; for (const r of ROLES) { this.revive(r); s.p[r].busy = null; } if (i >= 5) { const c = S.J('case'); c.gun = true; if (!s.entrance) S.openEntrance(); } if (i === 5) s.tl = 0; S.enter(i); this.G.ep = -1; }
   finish() { const S = this.S, s = S.s; if (s.fault) { s.fault.until = 0; } for (const t of S.phase.tasks) if (!s.done[t.id] && !t.secret && t.kind !== 'launch' && !['gather', 'group'].includes(t.kind)) S.complete(t, t.kind === 'carry' || t.fx === 'gun' ? null : t.who ? S.J(t.who) : this.p); }
-  ending(k) { // put the crew where this ending needs them, then launch
-    const S = this.S, s = S.s, W = s.who, out = r => { const p = s.p[r]; p.st = 'dead'; p.x = 0; p.z = -8; }, seat = (r, i) => { const p = s.p[r]; p.st = 'ok'; p.x = -19; p.z = 36.6 + i * .7; }; if (s.ph !== 6) S.enter(6); s.stowed = null; s.sys.relay = true; s.lever = null; s.k = s.k.filter(q => !q.mimic); ROLES.forEach(seat);
-    if (k === 'partial') { out('joe'); out('speed'); } if (k === 'betrayal') s.stowed = { kind: 0 }; if (k === 'oalgo') { s.sys.relay = false; s.lever = 'mateo'; s.cam = W.case; Object.assign(s.p.mateo, { x: STATION.lever.x, z: STATION.lever.z }); out('joe'); } if (k === 'extra') { out('speed'); const c = S.spawnAt(-19, 39.5, 2); c.mimic = 'speed'; } this.close(); S.end(k !== 'loss');
+  // ---- the endings. film says which one, who is aboard, who carries the camera and which version of the film to show
+  cast(k) { const f = this.film; f.e = k; f.on = ROLES.filter(r => k === 'loss' ? 0 : k === 'rescue' ? 1 : k === 'oalgo' ? r !== 'mateo' : k === 'partial' ? !['joe', 'speed'].includes(r) : k === 'extra' ? r !== 'speed' : 1); f.cam = k === 'oalgo' ? 'case' : 'mateo'; }
+  locked(r) { const k = this.film.e; return k === 'rescue' || k === 'loss' || (k === 'oalgo' && ['mateo', 'case'].includes(r)) || (k === 'betrayal' && r === 'joe'); }
+  launch(S, f) { // put everybody where this ending needs them, then launch
+    const s = S.s; if (s.ph !== 6) S.enter(6); Object.assign(s, { who: Object.fromEntries(ROLES.map(r => [r, r])), stowed: f.e === 'betrayal' ? { kind: 0 } : null, lever: null, cam: f.cam, launch: 0 }); for (const r of ROLES) s.p[r].j = r; s.sys.relay = f.e !== 'oalgo'; s.k = s.k.filter(q => !q.mimic);
+    ROLES.forEach((r, i) => Object.assign(s.p[r], f.on.includes(r) ? { st: 'ok', x: -19, z: 36.6 + i * .7 } : { st: 'dead', x: 0, z: -8 })); if (f.e === 'oalgo') { s.lever = 'mateo'; Object.assign(s.p.mateo, { st: 'ok', x: STATION.lever.x, z: STATION.lever.z }); } if (f.e === 'extra') S.spawnAt(-19, 39.5, 2).mimic = ROLES.find(r => !f.on.includes(r)) || 'speed'; S.end(f.e !== 'loss'); s.end.e = f.e; Object.assign(s.end, { take: f.take, after: f.after });
   }
+  ending(k) { if (k !== this.film.e) this.cast(k); this.close(); this.launch(this.S, this.film); }
+  async watch(only) { // on a second mission that exists only for this, so that your own stays as it was
+    const f = this.film, S = new this.Sim({ humans: [this.G.me || 'mateo'], seed: this.S?.s.seed }); S.enter(1); ROLES.forEach((r, i) => Object.assign(S.s.p[r], { x: (i - 2) * .9, z: -7 })); S.photo('group'); Object.assign(S.s.p.mateo, { x: 0, z: -33.5, yaw: -.5, pitch: .1 }); S.photo('jupiter', S.s.p.mateo); S.s.p.mateo.yaw = .45; S.photo('earth', S.s.p.mateo); [['mateo', 'flashed', 3], ['case', 'winched', 2], ['joe', 'tasks', 6], ['speed', 'revives', 1], ['kreek', 'tasks', 5]].forEach(([r, k, n]) => { S.s.stats[r] = { [k]: n }; }); this.launch(S, f); S.ev.length = 0;
+    this.close(); if (await this.theatre(S, { test: 1, take: f.take, after: f.after, only, photos: [] }) !== 'back') return; this.back(); this.tab = 'end'; this.S ? this.panel() : this.studio();
+  }
+  ends() { // the same page on the title screen and inside a mission
+    const f = this.film, go = this.S ? () => this.panel() : () => this.studio(), B = (t, on, fn) => this.btn(t, () => { fn(); go(); }, on), many = this.G.net && this.S;
+    this.row('Ending', Object.keys(ENDINGS).map(k => B(ENDINGS[k][0], f.e === k, () => this.cast(k))));
+    this.row('Who comes home', ROLES.map(r => { const b = B(INFO[r].short, f.on.includes(r), () => { const on = f.on.includes(r) ? f.on.filter(q => q !== r) : ROLES.filter(q => q === r || f.on.includes(q)), most = ['partial', 'extra'].includes(f.e) ? 4 : 5; if (on.length && on.length <= most) f.on = on; }); b.disabled = this.locked(r); return b; }));
+    this.row('Who has the camera', ROLES.map(r => B(INFO[r].short, f.cam === r, () => { f.cam = r; }))); this.row('Version of the film', [0, 1, 2, 3, 4, 5, 6, 7].map(i => B(String(i + 1), f.take === i, () => { f.take = i; })));
+    this.row('After the song', [B('By chance', f.after === undefined, () => { f.after = undefined; }), B('Always', f.after === 'any', () => { f.after = 'any'; }), B('Never', f.after === 'none', () => { f.after = 'none'; }), ...Object.keys(AFTER).map(k => B(SCENES[k], f.after === k, () => { f.after = k; }))]);
+    if (!many) this.row('See one scene', scenes().flat().filter(k => k !== 'photo').map(k => this.btn(SCENES[k] || k, () => this.watch(k)))); const n = UI.el('<footer></footer>'); if (this.S) n.append(this.btn('End mission like this', () => this.ending(f.e))); if (!many) n.append(this.btn('Watch the film', () => this.watch(), 1)); if (n.children.length < 2) n.classList.add('one'); this.n.append(n);
+  }
+  studio() { this.tab = 'end'; this.sheet('Endings'); this.n.querySelector('header').append(this.btn('Back to the mission settings', () => this.setup(), 0, 'wide')); this.ends(); }
   possess(r) { const G = this.G, s = this.S.s; if (G.net) return UI.note('Only in a solo mission'); s.p[G.me].human = false; s.p[G.me].busy = null; G.me = r; const p = s.p[r]; p.human = true; p.busy = null; G.x = p.x; G.z = p.z; G.yaw = p.yaw; G.opt = null; this.controls(); UI.note(`${INFO[r].short}, ${INFO[p.j].job}`); }
   // one line per character: how they are, and what you can do to them
   person(r) {
@@ -65,11 +83,12 @@ export class Admin {
     }
     if (this.tab === 'story') {
       this.row('Chapter', PHASES.map((p, i) => this.btn(S.plan.P[i].title || p.id, () => { this.jump(i); this.close(); }, i === s.ph))); this.row('Time', [.25, 1, 3, 8].map(v => this.btn(v + 'x', () => { G.rate = v; this.panel(); }, G.rate === v)).concat(sw('hold', 'Stop the clock', v => { o.hold = v ? s.pt : 0; }), B('+30 s', () => { s.pt += 30; })));
-      this.row('Trouble', [...(FAULTS[S.phase.id] || []).map(q => B(q.k, () => trouble(S, q))), B('lights cut', () => trouble(S, FAULTS.cut)), ...Object.keys(INCIDENTS).map(k => B(k, () => incident(S, k, 'hub')))]); this.row('Vote', Object.keys(VOTES).map(k => B(k, () => { this.close(); ask(S, k); }))); this.row('Ending with film', Object.keys(ENDINGS).map(k => B(ENDINGS[k][0], () => this.ending(k))));
+      this.row('Trouble', [...(FAULTS[S.phase.id] || []).map(q => B(q.k, () => trouble(S, q))), B('lights cut', () => trouble(S, FAULTS.cut)), ...Object.keys(INCIDENTS).map(k => B(k, () => incident(S, k, 'hub')))]); this.row('Vote', Object.keys(VOTES).map(k => B(k, () => { this.close(); ask(S, k); })));
     }
+    if (this.tab === 'end') this.ends();
     if (this.tab === 'more') {
       this.row('Photos', [...['earth', 'jupiter', 'europa', 'crew', 'four', 'group'].map(k => B(k, () => { if (k === 'group') s.snap = null; S.photo(k, k === 'group' ? null : this.p); })), B('Countdown', () => { this.close(); this.jump(1); for (const t of S.phase.tasks) if (t.id !== 'a93') s.done[t.id] = 1; ROLES.forEach((r, i) => Object.assign(s.p[r], { x: (i - 2) * .9, z: -7 })); this.go(s.p[G.me].x, -7); })]);
-      this.row('Try a task', KINDS.map(k => B(k, () => { this.close(); UI.mini(k, k, () => { }); }))); this.row('Movement of the nearest', GESTURES.map(k => B(k, () => this.view.actors[this.nearest()].body.play(k, 1))));
+      this.row('Try a task', Object.keys(KINDS).map(k => B(KINDS[k], () => { this.close(); UI.mini(k, KINDS[k], () => UI.note('Done')); }))); this.row('Movement of the nearest', GESTURES.map(k => B(k, () => this.view.actors[this.nearest()].body.play(k, 1))));
       this.row(`Seed ${s.seed}, ${MODES[s.mode][0]}`, [B('Unlock recordings', () => FILES.forEach((f, i) => UI.found(i))), sw('info', 'Minds', v => { this.dbg.hidden = !v; })]); this.dbg = UI.el('<pre></pre>'); this.dbg.hidden = !o.info; this.n.append(this.dbg);
     }
   }

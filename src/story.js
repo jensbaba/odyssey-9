@@ -190,10 +190,39 @@ export const FILES = [
   ['November 2026', 'One seat', 'The pod is found with Case asleep in it. It was built for one. There are traces of two.'],
   ['2026', 'Eleven seconds', 'A calm voice that sounds like Case says: I am still out here. Behind it you hear the broken alarm of the escape bay. For Case that alarm ended when the pod left.'],
 ];
-// The closing film
+// The closing film. Every ending has a few letters and the film reads one of them aloud: two lines on board, one on Earth, two at the end.
+// s: the scenes each line wants, one list per line. by: who signs it. if: k => only when it fits. {l} the first one lost, {n} how many came home, {x} whoever boarded twice, {c} who carries the camera, job names in braces are whoever had that job
 export const MAKER = 'jensbaba';
-export const PLATES = [['cordelia', 'December 16, 1977', 'Something chants outside the wreck'], ['battery', 'April 23, 1978', 'A GUBBY battery flies around the Moon'], ['crew', 'Before the launch', 'They told Joe the crew was full'], ['locker', 'March 23, 2011', 'Six minutes in, the locker draws power'], ['chosen', 'August 27, 2011', 'It repeated one name all night'], ['twins', 'August 29, 2011', 'There are two of them'], ['eleven', 'Eleven seconds', 'I am still out here']];
-export const CREDITS = [['A game by', MAKER], ['Mission specialist', 'Mateo O. Algo'], ['Commander', 'CaseOh'], ['Science officer', 'Joe Bartolozzi'], ['Flight engineer', 'IShowSpeed'], ['Pilot', 'KreekCraft'], ['Flight director, Earth', 'Jynxzi'], ['Song', 'The Jupiter 2011 Incident Soundtrack'], ['Characters', 'MostafaHeshamOfficial, CC BY 4.0'], ['Story', 'After the Jupiter 2011 meme'], ['', 'Fan made fiction']];
+export const LETTERS = {
+  rescue: [
+    { by: 'mateo', s: ['away', 'aboard facing', 'sea seawide', 'door', 'photo'], t: ['Dad. We all made it out.', '{case} counted us three times and still did not believe it.', 'I had forgotten that the sea makes a sound.', 'I still have my key. I knocked anyway.', 'There it is. Just like I promised you.'] },
+    { by: 'mateo', s: ['aboard', 'earth', 'sea', 'door', 'photo'], t: ['Five seats. Five people.', 'Nobody said a word until Earth was bigger than my thumb.', '{speed} kissed the raft. {kreek} says it was the salt in their eyes.', 'You left the light on. All year.', 'You would like them, Dad. All four.'] },
+    { by: 'case', s: ['aboard farewell', 'facing earth', 'control sea', 'door', 'photo'], t: ['Commander\'s log. Five aboard.', 'I have waited a year to write a log this short.', 'They asked me what went wrong up there. I said the food.', 'I drove Mateo home myself.', 'All of us fit in one picture.'] },
+  ],
+  oalgo: [
+    { by: 'case', s: ['away farewell', 'wave window', 'roof', 'door', 'photo'], t: ['Mr. Algo. Your son held the door.', 'It only works from the outside. He knew that before we did.', 'There is a cardboard helmet on your roof. I did not ask.', 'I practised this sentence all the way home.', 'He wanted you to have this.'] },
+    { by: 'case', s: ['away farewell', 'wave', 'candles portrait', 'door', 'photo'], t: ['Mateo said go. So we went.', 'I looked back once. He was waving.', 'We light one for him every year. He would say we are wasting candles.', 'I did not know what to do with my hands at your door.', 'This is how he looked at us.'] },
+  ],
+  partial: [
+    { by: 'mateo', if: k => k.home('mateo'), s: ['window body photofloat', 'seats lastlight', 'seawide sea', 'door', 'photo'], t: ['Dad. Not all of us came back.', '{l} trained next to me for a year. I still save the seat.', 'The sea was so quiet. I kept counting.', 'You did not ask me anything. Thank you.', 'We were five. Look.'] },
+    { by: 'mateo', if: k => k.home('mateo'), s: ['window body', 'aboard facing drift', 'candles portrait', 'door', 'photo'], t: ['We heard {l} on the radio for a long time.', 'Then we heard ourselves.', 'They read the names out loud. It does not take long.', 'I came home, Dad. I am not sure I am back.', 'This was the good day.'] },
+    { if: k => !k.home('mateo') && k.n > 1, s: ['aboard facing', 'seats', 'control', 'door', 'photo'], t: ['We left with five. {n} of us are here.', 'Nobody sits in the empty seats.', 'I keep listening for {l}.', 'His father opened before I could knock.', 'This is how I want to remember it.'] },
+    { if: k => !k.home('mateo') && k.n > 1, s: ['photofloat lastlight', 'window body', 'candles', 'roof drawing', 'photo'], t: ['There was no time to say it, so I am writing it down.', '{l} told us to go. {l} was not joking for once.', 'They gave us medals. I left mine on the wall.', 'I brought back what I could carry.', 'That is all of us. Before.'] },
+    { if: k => k.n === 1, s: ['facing', 'seats', 'seawide sea', 'door', 'photo'], t: ['There is nobody left to check if I tell it right.', 'One seat. Four belts that never clicked.', 'The sea was full of light. I did not wave.', 'I said all their names at the door.', 'They were here. This is the proof.'] },
+  ],
+  betrayal: [
+    { by: 'joe', s: ['aboard', 'carrier', 'empty drawing', 'roof', 'gate'], t: ['They told me the crew was full.', 'Nobody asked why my case was warm.', 'It sleeps when I talk to it.', 'Look up tonight.', 'Now I have a crew too.'] },
+    { by: 'joe', s: ['carrier', 'specimen', 'empty', 'roof', 'gate'], t: ['Science channel. One specimen. Alive.', 'It does not eat. It listens.', 'Yesterday there was one. I have stopped counting.', 'They did not follow us home. I invited them.', 'The door is open.'] },
+  ],
+  extra: [
+    { by: 'x', s: ['doubles facing', 'left', 'sea', 'door', 'doortwice'], t: ['I am {x}. I am going home.', 'I know this name. I know how to breathe.', 'They look at me and count again.', 'I remember the door. I remember the light.', 'Something up there still says it is me. Do not let it in.'] },
+    { s: ['aboard', 'doubles', 'sea', 'door', 'doortwice'], t: ['We counted six. Nobody said it out loud.', '{x} sat next to {x}.', 'On the raft only one of them was cold.', 'They both knew where the key was.', 'We still do not know which one we brought home.'] },
+  ],
+  loss: [
+    { by: 'Earth', s: ['window body photofloat', 'fall', 'control', 'candles portrait', 'empty'], t: ['Odyssey 9, this is Earth. We lost your signal.', 'Day 3. Nobody here has gone home.', 'Day 40. They want this antenna for something else. I put my chair in front of it.', 'Day 365. I read your names out loud tonight. All five.', 'If you can hear this: the light is still on.'] },
+    { by: 'Earth', s: ['photofloat lastlight', 'fall', 'control', 'roof', 'roofdawn'], t: ['The recording stops at 07:30:39.', 'We have listened to it a hundred times.', 'His father asked for a copy. We told him it was empty.', 'He is on his roof every night that it is clear.', 'He says he can still see you.'] },
+  ],
+};
 export const ENDINGS = {
   extra: ['One too many', 'The pod came home with a copy in it.'],
   oalgo: ['O Algo', 'Mateo held the latch. {c} brought the camera home.'], rescue: ['Full rescue', 'All five came back.'], betrayal: ['Betrayal', 'One of the cases was breathing.'],
