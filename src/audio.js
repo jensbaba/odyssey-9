@@ -1,7 +1,10 @@
 // Everything is synthesised except the recordings in assets/audio.
 let A, out, duck, noiseBuf, drone, master, vol = .8; export const volume = v => { vol = v; if (master) master.gain.value = v; }; const V = v => Math.max(.0001, v);
-export function start() { if (A) { A.resume(); return; } A = new (window.AudioContext || window.webkitAudioContext)(); out = A.createDynamicsCompressor(); const g = A.createGain(); g.gain.value = vol; master = g; duck = A.createGain(); out.connect(duck).connect(g).connect(A.destination); noiseBuf = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+// touch: this call comes from a real tap or key. Some browsers never wake an engine that was made before the first tap, so one that stays silent is replaced from inside a tap
+let asleep = 0; export function start(touch) { if (A) { if (A.state === 'running') { asleep = 0; if (touch) for (const k in tracks) if (tracks[k].want && !tracks[k].buf) music(k, tracks[k].want); return; } const n = performance.now(); asleep ||= n; if (!touch || n - asleep < 1200) { A.resume().catch(() => { }); return; } drop(); } asleep = 0; A = new (window.AudioContext || window.webkitAudioContext)(); out = A.createDynamicsCompressor(); const g = A.createGain(); g.gain.value = vol; master = g; duck = A.createGain(); out.connect(duck).connect(g).connect(A.destination); noiseBuf = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   drone = A.createGain(); drone.gain.value = .05; const f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 160; for (const h of [41, 41.6, 55.3, 82.5]) { const o = A.createOscillator(); o.type = 'sawtooth'; o.frequency.value = h; o.connect(f); o.start(); } const n = A.createBufferSource(); n.buffer = noiseBuf; n.loop = true; const nf = A.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 260; const ng = A.createGain(); ng.gain.value = .5; n.connect(nf).connect(ng).connect(drone); n.start(); f.connect(drone).connect(out); drone.f = f; load(); for (const k in LOOPS) music(k, tracks[k].want); }
+// Lets go of the engine. Everything already loaded is kept for the next one
+export function drop() { if (!A) return; const old = A; A = song = burst = null; live.clear(); for (const k in mouth) delete mouth[k]; for (const k in tracks) tracks[k].s = null; old.close().catch(() => { }); }
 export function listener(x, z, yaw) { if (!A) return; const l = A.listener; if (l.positionX) { l.positionX.value = x; l.positionY.value = 1.6; l.positionZ.value = z; l.forwardX.value = -Math.sin(yaw); l.forwardZ.value = -Math.cos(yaw); l.forwardY.value = 0; l.upY.value = 1; l.upX.value = l.upZ.value = 0; } else { l.setPosition(x, 1.6, z); l.setOrientation(-Math.sin(yaw), 0, -Math.cos(yaw), 0, 1, 0); } }
 export function mood(fear, dark) { if (!A) return; drone.gain.setTargetAtTime(.045 + fear * .16 + dark * .04, A.currentTime, .6); drone.f.frequency.setTargetAtTime(150 + fear * 500, A.currentTime, .6); }
 function dest(at) { if (!at) return out; const p = A.createPanner(); p.panningModel = 'equalpower'; p.refDistance = 2; p.rolloffFactor = 1.5; p.positionX ? (p.positionX.value = at.x, p.positionY.value = 1.2, p.positionZ.value = at.z) : p.setPosition(at.x, 1.2, at.z); p.connect(out); return p; }
@@ -22,7 +25,7 @@ export const sfx = (k, at) => { if (A && A.state === 'running') FX[k]?.(at); };
 // ---- recordings ---------------------------------------------------------------
 const clips = {}, live = new Set(); let hall, curve; const CUT = { kis: [[.06, .5], [.5, .96], [.95, 1.82]], algo: [[2.14, 3.3], [3.4, 4.5]], all: [[.05, 1.82], [2.14, 4.5], [.05, 4.6]] };
 function load() {
-  for (const [k, f] of [['help', 'case-help'], ['keys', 'keys'], ['gun', 'case-gun'], ['reload', 'case-reload'], ['scream1', 'speed-1'], ['scream2', 'speed-2'], ['die', 'speed-die']]) fetch(`assets/audio/${f}.mp3`).then(r => r.arrayBuffer()).then(b => new Promise((y, n) => A.decodeAudioData(b, y, n))).then(b => clips[k] = b).catch(() => { });
+  for (const [k, f] of [['help', 'case-help'], ['keys', 'keys'], ['gun', 'case-gun'], ['reload', 'case-reload'], ['scream1', 'speed-1'], ['scream2', 'speed-2'], ['die', 'speed-die']]) if (!clips[k]) fetch(`assets/audio/${f}.mp3`).then(r => r.arrayBuffer()).then(b => new Promise((y, n) => A.decodeAudioData(b, y, n))).then(b => clips[k] = b).catch(() => { });
   curve = new Float32Array(513); for (let i = 0; i < 513; i++) { const x = i / 256 - 1; curve[i] = Math.tanh(x * 7) * .8 + Math.sin(x * 19) * .16; }
   hall = A.createConvolver(); const n = A.sampleRate * 1.3 | 0, b = A.createBuffer(2, n, A.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2 * (1 + .6 * Math.sin(i * .031)); } hall.buffer = b; const g = A.createGain(); g.gain.value = .5; hall.connect(g).connect(out);
 }
@@ -38,7 +41,7 @@ const any = a => a[Math.random() * a.length | 0], ready = k => A && A.state === 
 let song = null; const reels = {}; const FILM = { lyrics: 'song-lyrics', music: 'song-music' };
 export const songs = () => { for (const k in FILM) reels[k] ||= fetch(`assets/audio/${FILM[k]}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => { delete reels[k]; return null; }); };
 export async function songReady(k) { songs(); const b = await reels[k]; if (!A || !b) return null; try { return await new Promise((y, n) => A.decodeAudioData(b.slice(0), y, n)); } catch { return null; } }
-export function songPlay(b) { songStop(); if (!A || !b) return; const s = A.createBufferSource(), g = A.createGain(); s.buffer = b; g.gain.value = .85; s.connect(g).connect(master); s.start(); song = { s, g, t: A.currentTime }; duck.gain.setTargetAtTime(0, A.currentTime, .25); }
+export function songPlay(b, at = 0) { songStop(); if (!A || !b) return; const s = A.createBufferSource(), g = A.createGain(); s.buffer = b; g.gain.value = .85; s.connect(g).connect(master); s.start(0, at); song = { s, g, t: A.currentTime - at }; duck.gain.setTargetAtTime(0, A.currentTime, .25); }
 export const songAt = () => song && A.state === 'running' ? A.currentTime - song.t - (A.outputLatency || 0) : null;
 export function songStop(t = .8) { if (!A) return; duck.gain.setTargetAtTime(1, A.currentTime, .4); if (!song) return; const { s, g } = song; song = null; g.gain.setTargetAtTime(0, A.currentTime, t / 4); s.stop(A.currentTime + t); }
 // Music. The opening plays once, then 20 bars at 142 bpm repeat; the join is mixed into the files a quarter second before each loop point
@@ -50,7 +53,7 @@ export function music(k, want, t = .4) { // want 0 to 1; below 1 the track also 
   if (!m.s || want === m.last || (want && Math.abs(want - m.last) < .02)) return; m.last = want; m.g.gain.setTargetAtTime(want * top, n, t); if (want) m.f.frequency.setTargetAtTime(500 * 36 ** want, n, t); else { m.s.stop(n + t * 6); m.s = null; }
 }
 export const playing = () => Object.fromEntries(Object.entries(tracks).map(([k, m]) => [k, m.s ? +m.last.toFixed(2) : 0]));
-export const sleep = on => { if (A) on ? A.suspend() : A.resume(); };
+export const sleep = on => { asleep = 0; if (A) (on ? A.suspend() : A.resume()).catch(() => { }); };
 export const awake = () => A?.state === 'running';
 export const time = () => A ? A.currentTime : 0;
 export const talking = () => live.size;
