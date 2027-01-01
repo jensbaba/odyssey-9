@@ -1,5 +1,5 @@
 // Private rooms over WebRTC. The host runs the simulation; if the host leaves, the next player continues from the last checkpoint.
-const PRE = 'odyssey9-v2-'; const cfg = () => window.ODYSSEY_PEER || {};
+const PRE = 'odyssey9-v3-'; const cfg = () => window.ODYSSEY_PEER || {};
 const wait = t => new Promise(r => setTimeout(r, t));
 // No answer from the room service counts as offline, so the menu never hangs
 const peer = id => new Promise((ok, no) => { if (!window.Peer) return no(Error('offline')); const p = id ? new Peer(id, cfg()) : new Peer(cfg()), stop = e => { clearTimeout(t); p.destroy(); no(e?.type === 'unavailable-id' ? e : Error('offline')); }, t = setTimeout(stop, 9000); p.once('error', stop); p.once('open', () => { clearTimeout(t); p.off('error', stop); ok(p); }); });

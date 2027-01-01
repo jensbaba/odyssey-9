@@ -13,11 +13,13 @@ No build step. Serve the folder over HTTP, for example `npm start`, and open the
 | File | Content |
 |---|---|
 | `src/story.js` | Chapters, tasks, dialogue, endings |
-| `src/world.js` | Ship, hull and Europa layout, collision, line of sight, pathfinding |
+| `src/plan.js` | What is different about each mission: tasks, twists, events, who has which job |
+| `src/world.js` | Ship, hull and moon layout, collision, line of sight, pathfinding |
 | `src/sim.js` | Rules, Keys, abilities, endings. No rendering, runs on the host |
 | `src/drama.js` | Crew votes, faults, sightings, copies that board, roll call |
 | `src/ai.js` | Crew bots: perception, memory, trust, choices, Joe's schemes |
 | `src/view.js` | Three.js scene, camera hands, photographs |
+| `src/surface.js` | The moon: ground, craters, ice |
 | `src/build.js`, `src/materials.js`, `src/post.js` | Rooms, painted textures, bloom and grading |
 | `src/animate.js` | Walking, gestures and hands for the crew, movement for the Keys |
 | `src/net.js` | Private rooms over PeerJS, host handover |

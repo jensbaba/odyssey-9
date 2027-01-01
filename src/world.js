@@ -1,4 +1,4 @@
-// Ship, hull and Europa layout. Pure data and geometry: no rendering, so the simulation can run anywhere.
+// Ship, hull and Callisto layout. Pure data and geometry: no rendering, so the simulation can run anywhere.
 const R = (id, name, x0, z0, x1, z1, zone = 'ship') => ({ id, name, x0, z0, x1, z1, zone });
 export const ROOMS = [
   R('bridge', 'Bridge', -5, -38, 5, -30), R('spineA', 'Forward Spine', -1.5, -30, 1.5, -14),
@@ -9,7 +9,7 @@ export const ROOMS = [
   R('engine', 'Engineering', -8, 14, 8, 26), R('tunP2', 'Port Service Way', -10, 10, -8, 32), R('tunS2', 'Starboard Service Way', 8, 10, 10, 32),
   R('spineC', 'Aft Spine', -1.5, 26, 1.5, 32), R('cargo', 'Cargo Hold', -10, 32, 10, 44),
   R('airlock', 'Airlock', 10, 35, 15, 41), R('bay', 'Escape Bay', -17, 34, -10, 42), R('craft', 'Escape Craft', -24, 35.5, -17, 40.5),
-  R('hull', 'Outer Hull', 100, -18, 126, 18, 'hull'), R('europa', 'Europa Surface', 200, -30, 256, 30, 'europa'),
+  R('hull', 'Outer Hull', 100, -18, 126, 18, 'hull'), R('callisto', 'Callisto', 200, -30, 256, 30, 'callisto'),
 ];
 export const ROOM = Object.fromEntries(ROOMS.map(r => [r.id, r]));
 const D = (id, a, b, x, z, ax) => ({ id, a, b, x, z, ax, w: 1.9 }); // ax: axis the wall runs along
@@ -43,6 +43,7 @@ export const PROPS = [
   P(-23.4, 38, .5, 1.2, 1, 'console', 1), P(-21.2, 36.2, .4, .4, 1.1, 'seat'), P(-21.2, 39.8, .4, .4, 1.1, 'seat'), P(-19.6, 36.2, .4, .4, 1.1, 'seat'), P(-19.6, 39.8, .4, .4, 1.1, 'seat'),
   P(113, -13, 1.4, 1.4, 4, 'dish'), P(119, 4, 1.6, .8, 1, 'panel'), P(106, 7, .8, 1.6, 1, 'panel'), P(120, -8, 1, 1, 1.6, 'crate'), P(108, -5, .5, 3, .8, 'pipe'), P(116, 12, 3, .5, .8, 'pipe'),
   P(204, 0, 2.6, 2.6, 4, 'lander'), P(216, -9, 1.6, 1.3, 3, 'ice'), P(221, 8, 2, 1.6, 4, 'ice'), P(229, -14, 2.2, 2, 5, 'ice'), P(232, 3, 1.4, 1.4, 3, 'ice'), P(238, 15, 2.4, 2, 5, 'ice'), P(212, 19, 2.2, 1.8, 4, 'ice'), P(212, -22, 2, 2.4, 5, 'ice'), P(240, -6, 1.5, 1.8, 4, 'ice'), P(226, 22, 1.8, 2, 4, 'ice'), P(252, 0, 1.6, 4, 9, 'gate'),
+  P(241, -22.5, 2.3, 2, 2.6, 'wreck'), P(222, -26, 1.9, 1.9, 1, 'vent'), P(104, -15.6, .5, .5, 4, 'mast'), P(122, 15.4, 1.5, 1.2, .5, 'hatch'), P(112, 9.3, 1.1, .8, .7, 'grille'),
 ];
 const S = (id, x, z, label) => ({ id, x, z, label });
 export const STATIONS = [
@@ -54,12 +55,27 @@ export const STATIONS = [
   S('airlock', 13.7, 38, 'Airlock cycle'), S('lever', -13.4, 35.4, 'Manual clamp lever'), S('clamps', -13.4, 40.6, 'Clamp authorisation'), S('load', -16.2, 36.2, 'Oxygen intake'), S('stow', -18, 40, 'Stowage hatch'), S('launch', -22.3, 38, 'Craft controls'),
   S('h_dish', 113, -10.9, 'Antenna dish'), S('h_panel', 119, 2.5, 'Solar coupling'), S('h_pipe', 107.5, 7, 'Coolant line'), S('h_crate', 118.4, -8, 'Drifting crate'), S('h_edge', 124, 0, 'Hull edge'), S('h_lock', 101.5, 0, 'Airlock'),
   S('e_lander', 208, 0, 'Lander'), S('e_drill', 218, -3, 'Core drill'), S('e_beacon', 228, 12, 'Beacon'), S('e_scan', 226, -8, 'Ground radar'), S('e_ridge', 236, 6, 'Ridge'), S('e_gate', 249.2, 0, 'The lock'),
+  S('holo', 5, -22, 'Chart table'), S('bed', 5.4, 5.2, 'Beds'), S('table', -3.4, -6.7, 'Hub table'), S('crates', -.6, 38.6, 'Crates'), S('tanks', -4.6, 24.6, 'Pressure tanks'),
+  S('h_mast', 104, -14.4, 'Antenna mast'), S('h_hatch', 122, 13.5, 'Outer hatch'), S('h_vent', 112, 7.8, 'Heat vent'),
+  S('e_wreck', 241, -19.8, 'Old capsule'), S('e_vent', 222, -23.3, 'Ice vent'), S('e_flag', 214, 12, 'Safety line'), S('e_crater', 245, 13, 'Crater'),
 ];
 export const STATION = Object.fromEntries(STATIONS.map(s => [s.id, s]));
+// The surface is not flat. Height is only for the eyes: walking stays on the plane. Around things that stand there the ground is level
+const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, nz = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b; };
+export const fbm = (x, y, n = 4) => { let s = 0, a = .5; for (let i = 0; i < n; i++) { s += nz(x, y) * a; x = x * 2.03 + 17.1; y = y * 2.03 + 9.2; a *= .5; } return s; };
+const bowl = (d, r, k) => { const t = d / r; return t > 1.9 ? 0 : t < 1 ? (t * t - .78) * k : k * .22 * (1 - (t - 1) / .9) ** 2; }; // crater: floor, rim, skirt
+export const CRATERS = [[245, 19.5, 5.2, .55], [213, -13.5, 2.6, .3], [234, -3.4, 1.9, .22], [224, 2.5, 1.5, .2], [219, 17, 2, .26], [233, 24, 3, .34], [249, -12, 2.8, .3], [206, 12, 1.7, .2], [229, -20, 1.4, .18], [240, 4.5, 1.2, .16]];
+const sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, FLAT = PROPS.filter(p => p.x > 160 && p.k !== 'ice');
+export function terrain(x, z) {
+  let h = (fbm(x * .11, z * .11) - .47) * 1.05 + (fbm(x * .6, z * .6, 2) - .37) * .1; for (const [a, b, r, k] of CRATERS) h += bowl(Math.hypot(x - a, z - b), r, k);
+  const o = Math.max(0, Math.abs(x - 228) - 31, Math.abs(z) - 32); if (o) { const r = 1 - Math.abs(fbm(x * .021 + 4, z * .021, 5) * 2 - 1); h += sm(0, 46, o) * (r ** 3 * 17 - 3) + sm(4, 20, o) * fbm(x * .09, z * .09) * 2.2 - sm(150, 300, o) * 14; }
+  let flat = 1; if (!o) for (const p of FLAT) { const d = Math.hypot(Math.max(0, Math.abs(x - p.x) - p.w), Math.max(0, Math.abs(z - p.z) - p.d)); if (d < 2.6) flat = Math.min(flat, (d / 2.6) ** 2); } return h * flat;
+}
+export const ground = (x, z) => x < 160 || x > 390 ? 0 : terrain(x, z);
 export const CAMS = [['bridge', 4.5, -30.6], ['spineA', 1.1, -14.6], ['hub', 6.5, -13.4], ['quarters', -2, 9.5], ['med', 2, 9.5], ['engine', 7.5, 25.5], ['cargo', 9.5, 32.6], ['bay', -10.5, 41.5]].map(([room, x, z]) => ({ room, x, z }));
 
 export const roomAt = (x, z) => ROOMS.find(r => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1);
-export const zoneOf = x => x < 60 ? 'ship' : x < 160 ? 'hull' : 'europa';
+export const zoneOf = x => x < 60 ? 'ship' : x < 160 ? 'hull' : 'callisto';
 const doorSpan = (d, x, z, r) => d.ax === 'x' ? Math.abs(x - d.x) <= d.w / 2 - r && Math.abs(z - d.z) <= r + .12 : Math.abs(z - d.z) <= d.w / 2 - r && Math.abs(x - d.x) <= r + .12;
 // shut: optional set of door ids that block movement
 export function walk(x, z, r = .34, shut) {
