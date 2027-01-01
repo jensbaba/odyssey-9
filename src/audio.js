@@ -1,31 +1,61 @@
 // User-selected sample effects, with the original recordings and music preserved.
 import { SampleFX } from './sample-fx.js';
-let A, out, duck, noiseBuf, bank, worldAcoustics, master, vol = .8; export const volume = v => { vol = v; if (master) master.gain.value = v; }; const V = v => Math.max(.0001, v);
+let A, out, duck, noiseBuf, bank, worldAcoustics, master, fallback, fallbackLast, fallbackLive=new Set(), vol = .8; export const volume = v => { vol = v; if (master) master.gain.value = v; }; const V = v => Math.max(.0001, v);
 // touch: this call comes from a real tap or key. Some browsers never wake an engine that was made before the first tap, so one that stays silent is replaced from inside a tap
 let asleep = 0; export function start(touch) { if (A) { if (A.state === 'running') { asleep = 0; if (touch) for (const k in tracks) if (tracks[k].want && !tracks[k].buf) music(k, tracks[k].want); return; } const n = performance.now(); asleep ||= n; if (!touch || n - asleep < 1200) { A.resume().catch(() => { }); return; } drop(); } asleep = 0; A = new (window.AudioContext || window.webkitAudioContext)(); out = A.createDynamicsCompressor(); const g = A.createGain(); g.gain.value = vol; master = g; duck = A.createGain(); out.connect(duck).connect(g).connect(A.destination); noiseBuf = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  // Only legacy synthetic effects pass through this softer fallback bus.
+  const soften=A.createBiquadFilter(); soften.type='lowpass'; soften.frequency.value=2700; soften.Q.value=-3;
+  fallback=A.createGain(); fallback.gain.value=.26; fallbackLast=new Map();
+  fallback.connect(soften).connect(out);
   bank = new SampleFX(A, out); bank.setOcclusion(worldAcoustics); load(); for (const k in LOOPS) music(k, tracks[k].want); }
 // Lets go of the engine. Everything already loaded is kept for the next one
-export function drop() { if (!A) return; const old = A; bank?.close(); bank = null; A = song = burst = null; live.clear(); for (const k in mouth) delete mouth[k]; for (const k in tracks) tracks[k].s = null; old.close().catch(() => { }); }
+export function drop() { if (!A) return; const old = A; bank?.close(); fallbackLive.clear(); bank = null; A = song = burst = null; live.clear(); for (const k in mouth) delete mouth[k]; for (const k in tracks) tracks[k].s = null; old.close().catch(() => { }); }
 export function listener(x, z, yaw) { if (!A) return; bank?.setListener(x,z); const l = A.listener; if (l.positionX) { l.positionX.value = x; l.positionY.value = 1.6; l.positionZ.value = z; l.forwardX.value = -Math.sin(yaw); l.forwardZ.value = -Math.cos(yaw); l.forwardY.value = 0; l.upY.value = 1; l.upX.value = l.upZ.value = 0; } else { l.setPosition(x, 1.6, z); l.setOrientation(-Math.sin(yaw), 0, -Math.cos(yaw), 0, 1, 0); } }
 export function mood(fear, dark, outside = false) { bank?.mood(fear,dark,true,outside); }
 export function acousticWorld(fn) { worldAcoustics=fn; bank?.setOcclusion(fn); }
 export function fireAt(at) { bank?.fireAt(at); }
-export function sampleStatus() { return bank?.diagnostic() || { total:0, loaded:0, failures:[], active:0 }; }
+export function sampleStatus() { return {...(bank?.diagnostic() || { total:0, loaded:0, failures:[], active:0 }),fallbackActive:fallbackLive.size}; }
 export function samplesReady() { return bank?.ready || Promise.resolve(0); }
-function dest(at) { if (!at) return out; const p = A.createPanner(); p.panningModel = 'equalpower'; p.refDistance = 2; p.rolloffFactor = 1.5; p.positionX ? (p.positionX.value = at.x, p.positionY.value = 1.2, p.positionZ.value = at.z) : p.setPosition(at.x, 1.2, at.z); p.connect(out); return p; }
-function tone(type, f0, f1, t, v, at, d = 0) { const T = A.currentTime + d, o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, T); o.frequency.exponentialRampToValueAtTime(V(f1), T + t); g.gain.setValueAtTime(V(v), T); g.gain.exponentialRampToValueAtTime(.0001, T + t); o.connect(g).connect(dest(at)); o.start(T); o.stop(T + t); }
-function hiss(kind, f0, f1, t, v, at, d = 0, q = 1) { const T = A.currentTime + d, n = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); n.buffer = noiseBuf; f.type = kind; f.Q.value = q; f.frequency.setValueAtTime(f0, T); f.frequency.exponentialRampToValueAtTime(V(f1), T + t); g.gain.setValueAtTime(V(v), T); g.gain.exponentialRampToValueAtTime(.0001, T + t); n.connect(f).connect(g).connect(dest(at)); n.start(T, Math.random()); n.stop(T + t); }
+function dest(at, target=out) { if (!at) return target; const p = A.createPanner(); p.panningModel = 'equalpower'; p.refDistance = 2; p.rolloffFactor = 1.5; p.positionX ? (p.positionX.value = at.x, p.positionY.value = 1.2, p.positionZ.value = at.z) : p.setPosition(at.x, 1.2, at.z); p.connect(target); return p; }
+// Keep even emergency synth tails from surviving a pause or scene change.
+function trackFallback(source,g,p,nodes,T,t,v){
+  const voice={source,g,T,t,v};fallbackLive.add(voice);
+  source.onended=()=>{fallbackLive.delete(voice);for(const n of [...nodes,g,p===fallback?null:p])try{n?.disconnect()}catch{}};
+}
+function stopFallback(){
+  if(!A||!fallback)return;
+  const now=A.currentTime;
+  for(const a of fallbackLive){
+    if(a.stopping)continue;a.stopping=true;
+    try{
+      const g=a.g.gain,start=a.T,span=a.t,attack=Math.min(.018,span*.2);
+      if(now<start){a.source.stop(now);continue;}
+      if(g.cancelAndHoldAtTime){try{g.cancelAndHoldAtTime(now);}catch{g.cancelScheduledValues(now);g.setValueAtTime(Math.max(.0001,g.value),now);}}
+      else {const elapsed=now-start;const level=elapsed<attack?.0001+(V(a.v)-.0001)*elapsed/attack:V(a.v)*(.0001/V(a.v))**Math.min(1,(elapsed-attack)/(span-attack));g.cancelScheduledValues(now);g.setValueAtTime(level,now);}
+      g.linearRampToValueAtTime(.0001,now+.06);a.source.stop(now+.065);
+    }catch{}
+  }
+  fallbackLast.clear();
+}
+function tone(type, f0, f1, t, v, at, d = 0) { const T = A.currentTime + d, o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, T); o.frequency.exponentialRampToValueAtTime(V(f1), T + t); g.gain.setValueAtTime(.0001, T); g.gain.linearRampToValueAtTime(V(v), T+Math.min(.018,t*.2)); g.gain.exponentialRampToValueAtTime(.0001, T + t); const p=dest(at,fallback); o.connect(g).connect(p); trackFallback(o,g,p,[o],T,t,v); o.start(T); o.stop(T + t); }
+function hiss(kind, f0, f1, t, v, at, d = 0, q = 1) { const T = A.currentTime + d, n = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); n.buffer = noiseBuf; f.type = kind; f.Q.value = q; f.frequency.setValueAtTime(f0, T); f.frequency.exponentialRampToValueAtTime(V(f1), T + t); g.gain.setValueAtTime(.0001, T); g.gain.linearRampToValueAtTime(V(v), T+Math.min(.018,t*.2)); g.gain.exponentialRampToValueAtTime(.0001, T + t); const p=dest(at,fallback); n.connect(f).connect(g).connect(p); trackFallback(n,g,p,[n,f],T,t,v); n.start(T, Math.random()); n.stop(T + t); }
 const FX = {
   step: a => { hiss('lowpass', 420, 120, .09, .22, a); tone('sine', 90, 50, .07, .14, a); }, door: a => { hiss('bandpass', 1800, 500, .35, .14, a); tone('sine', 120, 60, .2, .12, a, .25); }, click: () => tone('square', 900, 700, .04, .05), ok: () => { tone('sine', 520, 520, .1, .09); tone('sine', 780, 780, .18, .09, null, .09); }, bad: () => tone('square', 160, 110, .22, .07),
   radio: () => { hiss('bandpass', 2400, 1800, .12, .08); tone('square', 1500, 1500, .03, .03, null, .1); }, shutter: a => { hiss('highpass', 3000, 5000, .05, .3, a); hiss('highpass', 2500, 4000, .05, .25, a, .09); }, flash: a => { hiss('highpass', 5000, 900, .3, .35, a); tone('sine', 2600, 7000, .9, .03, a, .1); },
-  jingle: a => { for (let i = 0; i < 4; i++) tone('triangle', 2100 + Math.random() * 2600, 1900, .14, .09, a, i * .06 + Math.random() * .04); }, screech: a => { tone('sawtooth', 1400, 260, .8, .2, a); tone('sawtooth', 1523, 240, .85, .16, a); hiss('bandpass', 3200, 700, .7, .3, a, 0, 4); sfx('jingle',a); }, bite: a => { hiss('lowpass', 900, 200, .15, .5, a); tone('sawtooth', 200, 60, .2, .3, a); }, stun: a => tone('triangle', 3200, 500, .4, .2, a), kill: a => { for (let i = 0; i < 7; i++) tone('triangle', 3000 - i * 330, 700, .3, .13, a, i * .05); },
+  jingle: a => { for (let i = 0; i < 4; i++) tone('triangle', 2100 + Math.random() * 2600, 1900, .14, .09, a, i * .06 + Math.random() * .04); }, screech: a => { tone('triangle', 760, 260, .55, .12, a); hiss('bandpass', 1500, 450, .58, .12, a, 0, .8); sfx('jingle',a); }, bite: a => { hiss('lowpass', 900, 200, .15, .5, a); tone('sawtooth', 200, 60, .2, .3, a); }, stun: a => tone('triangle', 3200, 500, .4, .2, a), kill: a => { for (let i = 0; i < 7; i++) tone('triangle', 3000 - i * 330, 700, .3, .13, a, i * .05); },
   gun: a => { hiss('lowpass', 2600, 300, .06, .2, a); tone('square', 130, 45, .06, .14, a); }, winch: a => { tone('sawtooth', 120, 420, .5, .14, a); hiss('bandpass', 900, 2600, .5, .14, a); }, bash: a => { hiss('lowpass', 700, 150, .13, .4, a); }, vent: a => { for (let i = 0; i < 3; i++) hiss('lowpass', 500, 120, .16, .5, a, i * .19); }, bang: a => { tone('sine', 85, 38, .4, .7, a); hiss('lowpass', 700, 90, .28, .5, a); }, heart: () => { tone('sine', 62, 38, .13, .5); tone('sine', 54, 34, .16, .38, null, .2); },
   // the bay alarm is damaged: its second note stutters
   static: () => { for (const d of [0, .12, .3]) hiss('bandpass', 1800 + Math.random() * 2500, 700, .09 + Math.random() * .1, .16, null, d, 3); tone('sawtooth', 140, 90, .4, .04); }, fire: a => { hiss('lowpass', 300, 1400, 1.4, .5, a); hiss('bandpass', 2600, 900, 1.6, .2, a, .2, 2); },
-  stutter: () => { tone('square', 620, 620, .28, .04); for (const d of [.3, .4, .5]) tone('square', 480, 480, d === .5 ? .18 : .05, .04, null, d); }, hum: a => { tone('sine', 176, 176, .5, .05 + a.n * .12); tone('sine', 264, 262, .4, .02 + a.n * .05); },
+  stutter: () => { tone('square', 620, 620, .28, .04); for (const d of [.3, .4, .5]) tone('square', 480, 480, d === .5 ? .18 : .05, .04, null, d); }, hum: a => { const n=Math.max(0,Math.min(1,a?.n||0)); tone('sine', 176, 176, .5, .05 + n * .12); tone('sine', 264, 262, .4, .02 + n * .05); },
   alarm: () => { tone('square', 620, 620, .28, .035); tone('square', 480, 480, .28, .035, null, .3); }, boom: () => { tone('sine', 70, 22, 2.6, .8); hiss('lowpass', 900, 40, 2.6, .7); }, sting: () => { for (const f of [196, 207, 233, 311]) tone('sawtooth', f * 2, f * 1.96, 1.7, .08); tone('sine', 50, 28, 1.5, .5); }, launch: () => { hiss('lowpass', 90, 1500, 5, .9); hiss('lowpass', 1500, 60, 5, .7, null, 5); }, knock: a => { for (const d of [0, .3, .6, 1.4]) { tone('sine', 150, 70, .12, .6, a, d); hiss('lowpass', 500, 200, .08, .35, a, d); } }, power: () => { tone('sawtooth', 220, 22, 2.2, .3); hiss('lowpass', 1200, 60, 1.6, .3); }, warm: () => { for (const [f, d] of [[220, 0], [277, .5], [330, 1], [440, 1.7], [330, 3], [277, 4], [220, 5]]) tone('sine', f, f, 3.4, .07, null, d); }, decoy: a => { tone('square', 1200, 1200, .1, .12, a); tone('square', 900, 900, .1, .12, a, .15); },
 };
-export const sfx = (k, at) => { if (A && A.state === 'running' && !bank?.play(k,at)) FX[k]?.(at); };
+export const sfx = (k, at) => {
+  if (!A || A.state!=='running' || bank?.play(k,at) || !FX[k]) return;
+  const now=A.currentTime, key=k+':'+(at?.emitter??(Number.isFinite(at?.x)?Math.round(at.x/3)+','+Math.round(at.z/3):'local'));
+  if(now-(fallbackLast.get(key)??-Infinity)<(k==='screech'?1.0:.18))return;
+  fallback.gain.setTargetAtTime(.26,now,.035);fallbackLast.set(key,now);if(fallbackLast.size>100)for(const [id,t] of fallbackLast)if(now-t>5)fallbackLast.delete(id);
+  FX[k](at);
+};
 
 // ---- recordings ---------------------------------------------------------------
 const clips = {}, live = new Set(); let hall, curve; const CUT = { kis: [[.06, .5], [.5, .96], [.95, 1.82]], algo: [[2.14, 3.3], [3.4, 4.5]], all: [[.05, 1.82], [2.14, 4.5], [.05, 4.6]] };
@@ -65,7 +95,7 @@ export const talking = () => live.size;
 // A crewmate's recording. One voice per person: a new line cuts the old one off
 const mouth = {}, LOUD = { help: 1.8, gun: 1.7, reload: 1.9, scream1: 2, scream2: 2, die: 2 };
 export function speak(r, clip, pos, { mine, near, from = 0 } = {}) { if (!ready(clip)) return null; mouth[r]?.stop(); const v = mouth[r] = voice(clip, [from, clips[clip].duration - .02], mine ? null : pos, { gain: mine ? .8 : near ? LOUD[clip] : .4, rate: /gun|die/.test(clip) ? 1 : .97 + Math.random() * .06, radio: !near && !mine }); v.clip = clip; v.r = r; v.mine = mine; if (near) v.set(near.far, 0); return v; }
-export function hush() { for (const v of live) v.stop(); firing(false); bank?.hush(); }
+export function hush() { for (const v of live) v.stop(); firing(false); bank?.hush(); stopFallback(); }
 // Sustained fire loops eleven beats of the recording
 let burst; export function firing(on, pos, far = 0) { if (!A) return; if (on && !burst && ready('gun')) { const s = A.createBufferSource(), g = A.createGain(), f = A.createBiquadFilter(), p = pos ? dest(pos) : out; s.buffer = clips.gun; s.loop = true; s.loopStart = 1.5; s.loopEnd = 3.15; f.type = 'lowpass'; g.gain.value = 0; g.gain.setTargetAtTime(pos ? 1 : .42, A.currentTime, .012); s.connect(f).connect(g).connect(p); s.start(0, 1.5 + Math.floor(Math.random() * 11) * .15); burst = { s, g, f, p }; s.onended = () => { for(const n of [s,g,f,p===out?null:p]) try { n?.disconnect(); } catch {} }; } if (!burst) return; if (!on) { burst.g.gain.setTargetAtTime(0, A.currentTime, .03); burst.s.stop(A.currentTime + .2); burst = null; return; } burst.f.frequency.value = 9000 * (.07 ** far); if (pos && burst.p.positionX) { burst.p.positionX.value = pos.x; burst.p.positionZ.value = pos.z; } }
 export function keyVoice(kind, pos, big, soft = 1) { if (!ready('keys')) return null; const close = Math.random(); return voice('keys', any(CUT[kind]), pos, { rate: (big ? .8 : .97) + close * .2, gain: (big ? 1.5 : 1.2) * soft * (.8 + Math.random() * .3), slide: Math.random() < .3 ? -.22 : Math.random() < .2 ? .16 : 0 }); }
