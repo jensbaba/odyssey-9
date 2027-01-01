@@ -1,6 +1,6 @@
 // Authoritative simulation. All state lives in this.s as plain data, so it can be saved, sent and resumed on another device.
 import { PHASES, ROLES, LINES, INFO, TAPE, FAULTS, LOOKS } from './story.js'; import { plan, deal } from './plan.js';
-import { STATION, DOORS, DOOR, VENTS, VENT, ROOM, ROOMS, roomAt, zoneOf, slide, sight, findPath, walk } from './world.js';
+import { STATION, DOORS, DOOR, VENTS, VENT, ROOM, ROOMS, roomAt, zoneOf, slide, sight, findPath, walk, girth } from './world.js';
 import { think } from './ai.js'; import { drama, ask, cast, fixed, trouble, omen, calm, roll, extra, accuse, bond } from './drama.js';
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const angTo = (a, b) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
@@ -200,12 +200,12 @@ export class Sim {
   }
 
   // ---- Keys --------------------------------------------------------------
-  spawnAt(x, z, kind, hidden = false) { const s = this.s; s.k.push({ id: ++s.kid, kind, x, z, yaw: 0, hp: 100, st: 'roam', path: null, tgt: null, last: null, hidden, mimic: null, until: 0, bite: 0, re: 0, vent: null, tm: ['rusher', 'stalker', 'ambusher'][Math.floor(this.rnd() * 3)], g: this.rnd() * 9, wait: 0 }); return s.k.at(-1); }
+  spawnAt(x, z, kind, hidden = false) { const s = this.s; s.k.push({ id: ++s.kid, kind, fly: kind < 2 && s.diff >= 1 && this.rnd() < (s.diff > 1 ? .5 : .3), x, z, yaw: 0, hp: 100, st: 'roam', path: null, tgt: null, last: null, hidden, mimic: null, until: 0, bite: 0, re: 0, vent: null, tm: ['rusher', 'stalker', 'ambusher'][Math.floor(this.rnd() * 3)], g: this.rnd() * 9, wait: 0 }); return s.k.at(-1); }
   spawn() {
     const s = this.s, open = VENTS.filter(v => !(s.vents[v.id] > s.t)), far = open.filter(v => !this.alive().some(p => dist(p, v) < 7 && sight(p.x, p.z, v.x, v.z))), v = s.ph === 4 && s.entrance && s.k.length < 2 ? HATCH : this.pick(far.length ? far : open.length ? open : VENTS);
     const kind = this.tw('faces') && this.rnd() < .4 ? 2 : Math.floor(this.rnd() * 3), k = this.spawnAt(v.x, v.z, kind, this.rnd() < .4);
     if (kind === 2 && s.ph >= 4) { const c = ROLES.filter(r => r !== 'mateo' || this.rnd() < .5); k.mimic = this.pick(c); k.hidden = false; k.calm = s.ph === 6 && !s.k.some(q => q.calm && q.mimic) && this.rnd() < .3; }
-    if (this.tw('hunter') && !s.big && !k.mimic && s.k.length > 1) { s.big = k.id; k.big = 1; k.hp = 280; k.tm = 'rusher'; k.hidden = false; } else if (this.tw('swarm')) k.hp = 50; this.emit('ventnoise', { x: v.x, z: v.z }); return k;
+    if (this.tw('hunter') && !s.big && !k.mimic && s.k.length > 1) { s.big = k.id; k.big = 1; k.fly = false; k.hp = 280; k.tm = 'rusher'; k.hidden = false; } else if (this.tw('swarm')) k.hp = 50; this.emit('ventnoise', { x: v.x, z: v.z }); return k;
   }
   stun(k, t) { if (k.st === 'dead') return; if (k.st === 'omen') { k.st = 'dead'; return; } k.st = 'stunned'; k.until = Math.max(k.until, this.s.t + t); k.path = null; for (const r of ROLES) if (this.s.p[r].grab === k.id) this.s.p[r].grab = 0; this.emit('stun', { id: k.id }); }
   expose(k, by) { const r = k.mimic; this.emit('expose', { r: k.mimic, x: k.x, z: k.z }); k.mimic = null; if (by && this.s.p[by].ai) this.say(by, 'mimic', { n: r }); }
@@ -223,6 +223,16 @@ export class Sim {
     if (p.st !== 'ok') return; p.hp -= n * (this.s.diff || 1) * (this.doomed(p) ? 1.9 : 1); p.busy = null; this.emit('hurt', { r: p.r }); if (p.hp > 0) this.scream(p, .5);
     if (p.hp <= 0) { p.hp = 0; p.st = 'down'; p.grab = 0; p.fire = p.shot = false; p.bleed = this.doomed(p) ? 15 : this.s.pick.battery === 1 ? 75 : 50; if (p.carry === 'box') p.carry = null; if (p.r === 'speed') this.voice(p, 'die'); this.stat(p.r, 'downs'); if (p.carry === 'o2a' || p.carry === 'o2b') { this.s.item[p.carry] = 1; delete this.s.done[p.carry === 'o2a' ? 'x5' : 'x6']; p.carry = null; } this.say(p.r, 'down'); if (k) { k.st = 'roam'; k.tgt = null; } }
   }
+  die(p) { p.st = 'dead'; p.busy = null; if (p.carry === 'keycase') { this.spawnAt(p.x, p.z, 0); p.carry = null; } this.emit('dead', { r: p.r }); }
+  kill(p) { if (p.st !== 'ok' && p.st !== 'down') return; this.hurt(p, 1e5); this.die(p); }
+  // Bodies are solid. A player's position belongs to the player, so everybody else makes room and slips around
+  apart(dt) {
+    const s = this.s, shut = this.shut(), still = o => o.human || o.busy || o.pull || o.grab || (o.r && s.lever === o.r), L = [...ROLES.map(r => s.p[r]).filter(p => p.st === 'ok'), ...s.k.filter(k => k.st !== 'latched' && k.st !== 'omen')];
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j], d = dist(a, b); if (d > .8) continue; const R = girth(a), A = still(a), B = still(b); if (d >= R || (A && B)) continue;
+      const u = d > .01 ? (b.x - a.x) / d : 1, v = d > .01 ? (b.z - a.z) / d : 0, m = Math.min(R - d, dt * 6) * (A || B ? 1 : .5), x = (u - v * .5) * m, z = (v + u * .5) * m; if (!B) slide(b, x, z, .28, shut, b.fly); if (!A) slide(a, -x, -z, .28, shut, a.fly);
+    }
+  }
   key(k, dt) {
     const s = this.s, shut = this.shut(), ear = this.tw('sound'); k.bite -= dt; if (k.st === 'omen') return omen(this, k, dt);
     if (k.pull) return;
@@ -236,7 +246,7 @@ export class Sim {
     if (k.home) { const v = VENT[k.home]; if (dist(k, v) < .9 || !k.path?.length) { k.home = null; if (dist(k, v) < 1.3) { const w = this.pick(VENTS.filter(w => w !== v && !(s.vents[w.id] > s.t))) || v; k.x = w.x; k.z = w.z; k.hp = Math.max(k.hp, 75); k.wait = s.t + 6; k.st = 'roam'; this.emit('ventnoise', { x: w.x, z: w.z }); } } }
     if (k.re <= 0 && !k.home) {
       k.re = .25 + this.rnd() * .15; let best = null, bv = 0;
-      for (const p of prey) { const d = dist(k, p), R = (p.crouch ? 6 : 11) + (p.light ? 4 : 0) - (s.dark > .5 ? 2 : 0) - (ear ? 5 : 0); if (d > R || (angDiff(k.yaw, angTo(k, p)) > 1.35 && d > 2.2) || !sight(k.x, k.z, p.x, p.z, shut)) continue; let v = 2 - d / R; if (this.doomed(p)) v += 1.1; if (k.tgt === p.r) v += .5; if (v > bv) { bv = v; best = p; } }
+      for (const p of prey) { const d = dist(k, p), R = (p.crouch ? 6 : 12) + (p.light ? 4 : 0) - (s.dark > .5 ? 2 : 0) - (ear ? 5 : 0); if (d > R || (angDiff(k.yaw, angTo(k, p)) > 1.35 && d > 2.2) || !sight(k.x, k.z, p.x, p.z, shut)) continue; let v = 2 - d / R; if (this.doomed(p)) v += 1.1; if (k.tgt === p.r) v += .5; if (v > bv) { bv = v; best = p; } }
       const aware = best && (angDiff(best.yaw, angTo(best, k)) < 1.1 || dist(k, best) < 3.4); if (best && k.tm === 'stalker' && !k.mimic && s.ph !== 3 && !aware && k.st !== 'chase' && s.t < (k.sneak ||= s.t + 9 + this.rnd() * 6)) { k.st = 'stalk'; k.last = { x: best.x, z: best.z, t: s.t }; this.goto(k, best.x, best.z); return; }
       if (best) { k.sneak = 0; k.wait = 0; if (k.st !== 'chase' && !k.mimic) { this.emit('hunt', { r: best.r, x: k.x, z: k.z }); if (dist(k, best) < 7) this.scream(best, .55); } k.st = 'chase'; k.tgt = best.r; k.last = { x: best.x, z: best.z, t: s.t }; k.hidden = false; }
       else if (k.st === 'chase' && s.t - (k.last?.t || 0) > (k.kind === 0 ? 5 : 3)) { k.st = 'search'; k.until = s.t + 6; k.tgt = null; k.path = null; }
@@ -258,13 +268,13 @@ export class Sim {
       }
     }
     const chase = k.st === 'chase', p = chase && s.p[k.tgt];
-    let sp = chase ? (k.kind === 0 ? 4.15 : 3.7) : k.st === 'invest' || k.st === 'lured' ? 2.8 : 1.7; if (k.mimic) sp = chase && dist(k, p) > 3 ? 2.6 : sp; if (s.ph === 3) sp *= .82; if (k.big) sp *= .93; else if (this.tw('fast')) sp *= 1.1; sp *= .9 + s.diff * .1;
+    let sp = chase ? (k.kind === 0 ? 4.2 : 3.75) : k.st === 'invest' || k.st === 'lured' ? 2.8 : 1.7; if (k.mimic) sp = chase && dist(k, p) > 3 ? 2.6 : sp; if (s.ph === 3) sp *= .82; if (k.big) sp *= .93; else if (this.tw('fast')) sp *= 1.1; sp *= .9 + s.diff * .1;
     if (k.st === 'stalk') sp = 1.55; else if (chase) sp *= 1 + Math.sin(s.t * 2.1 + k.g) * (k.tm === 'rusher' ? .2 : .1); else sp *= .75 + .5 * Math.abs(Math.sin(s.t * .9 + k.g)); if (k.st === 'roam' && s.t < k.wait) sp = 0;
-    const goal = !sp ? null : chase && dist(k, p) < 3 && sight(k.x, k.z, p.x, p.z, shut) ? [p.x, p.z] : k.path?.[0];
-    if (goal) { const dx = goal[0] - k.x, dz = goal[1] - k.z, d = Math.hypot(dx, dz); if (d < .25) k.path?.shift(); else if (!(chase && dist(k, p) < .75)) { const ox = k.x, oz = k.z; k.yaw = Math.atan2(-dx, -dz); slide(k, dx / d * sp * dt, dz / d * sp * dt, .28, shut); if (Math.hypot(k.x - ox, k.z - oz) < sp * dt * .2) { const door = DOORS.find(q => shut.has(q.id) && dist(q, k) < 1.3); if (door) { s.doors[door.id] -= dt * 2.2; if (this.rnd() < dt * 2) this.emit('bang', { x: door.x, z: door.z }); } else if (this.rnd() < dt * 2) k.path = null; } } }
+    const goal = !sp ? null : chase && (k.fly || dist(k, p) < 3) && sight(k.x, k.z, p.x, p.z, shut) ? [p.x, p.z] : k.path?.[0];
+    if (goal) { const dx = goal[0] - k.x, dz = goal[1] - k.z, d = Math.hypot(dx, dz); if (d < .25) k.path?.shift(); else if (!(chase && dist(k, p) < .85)) { const ox = k.x, oz = k.z; k.yaw = Math.atan2(-dx, -dz); slide(k, dx / d * sp * dt, dz / d * sp * dt, .28, shut, k.fly); if (Math.hypot(k.x - ox, k.z - oz) < sp * dt * .2) { const door = DOORS.find(q => shut.has(q.id) && dist(q, k) < 1.3); if (door) { s.doors[door.id] -= dt * 2.2; if (this.rnd() < dt * 2) this.emit('bang', { x: door.x, z: door.z }); } else if (this.rnd() < dt * 2) k.path = null; } } }
     if (chase && dist(k, p) < 1.05 && k.bite <= 0) {
       if (k.mimic) this.expose(k); k.bite = 1.25; p.seen = s.t; const lone = !this.alive().some(q => q !== p && q.st === 'ok' && dist(q, p) < 5);
-      if (!p.grab && this.rnd() < (k.kind === 0 ? .4 : .22) && lone && s.ph !== 3) { p.grab = k.id; p.mash = 0; p.busy = null; k.st = 'latched'; this.emit('grab', { r: p.r }); this.scream(p, 1); this.say(p.r, 'help'); } else this.hurt(p, k.big ? 19 : 11, k);
+      if (!p.grab && this.rnd() < (k.kind === 0 ? .4 : .22) && lone && s.ph !== 3) { p.grab = k.id; p.mash = 0; p.busy = null; k.st = 'latched'; this.emit('grab', { r: p.r }); this.scream(p, 1); this.say(p.r, 'help'); } else this.hurt(p, k.big ? 20 : 12, k);
     }
   }
 
@@ -275,14 +285,14 @@ export class Sim {
     for (const o of [...ROLES.map(r => s.p[r]), ...s.k]) if (o.pull) { const q = o.pull, f = Math.min(1, dt / q.t); o.x += (q.x - o.x) * f; o.z += (q.z - o.z) * f; q.t -= dt; if (q.t <= 0) o.pull = null; }
     for (const r of ROLES) {
       const p = s.p[r];
-      if (p.st === 'down') { if (!ROLES.some(q => s.p[q].busy?.id === 'p:' + r)) p.bleed -= dt; if (ph.id !== 'breach' && !this.hot) p.bleed = Math.max(p.bleed, 5); if (p.bleed <= 0) { p.st = 'dead'; p.busy = null; if (p.carry === 'keycase') { this.spawnAt(p.x, p.z, 0); p.carry = null; } this.emit('dead', { r }); } }
+      if (p.st === 'down') { if (!ROLES.some(q => s.p[q].busy?.id === 'p:' + r)) p.bleed -= dt; if (ph.id !== 'breach' && !this.hot) p.bleed = Math.max(p.bleed, 5); if (p.bleed <= 0) this.die(p); }
       if (p.st !== 'ok') continue;
       if (!p.human) think(this, p, dt);
       p.stam = clamp(p.stam + (p.mv > 1.2 ? -dt / (s.pick.hole === 0 ? 11 : 7) : dt / 9), 0, 1); if (p.mv > .2 && this.hot && this.rnd() < dt * 2) this.noise(p.x, p.z, p.crouch ? 2 : p.mv > 1.2 ? 11 : 5, r);
       if (p.gun) this.gun(p, dt); if (p.shot) { p.ammo -= dt * 22; p.mag -= dt * 22; this.noise(p.x, p.z, 26, r); for (const k of s.k) { const d = dist(p, k); if (d < 17 && angDiff(p.yaw, angTo(p, k)) < .09 + .5 / Math.max(d, .5) && sight(p.x, p.z, k.x, k.z, this.shut())) { k.hp -= 95 * dt; k.hidden = false; if (k.mimic) this.expose(k); if (k.st !== 'latched') { k.st = 'chase'; k.tgt = r; k.last = { x: p.x, z: p.z, t: s.t }; } } } } else p.fire = p.fire && p.ammo > 0 && p.gun;
       if (p.busy) { if (!this.options(p).some(o => o.id === p.busy.id && !o.no)) p.busy = null; else if (!p.busy.mini) { const h = this.alive().filter(q => q !== p && q.st === 'ok' && !q.busy && dist(p, q) < 1.9 && (q.ai?.plan?.id === 'assist' + p.r || (q.human && s.hurry))).length; p.busy.help = h; p.busy.t += dt * (1 + Math.min(2, h) * .6); if (p.busy.t >= p.busy.dur) { const id = p.busy.id; p.busy = null; this.finish(p, id); } } }
     }
-    for (const k of s.k) this.key(k, dt); s.k = s.k.filter(k => k.st !== 'dead');
+    for (const k of s.k) this.key(k, dt); s.k = s.k.filter(k => k.st !== 'dead'); this.apart(dt);
     // the slow ones stop strolling as soon as the players have nothing left to do
     if (!this.hot && s.ph < 4) { const H = this.alive().filter(p => p.human), T = ph.tasks.filter(t => t.who && !t.after.includes('*')); s.hurry = H.length && H.every(p => !this.tasksFor(p.r).some(t => t.who)) || T.filter(t => s.done[t.id]).length > T.length * .7 ? 1 : 0; }
     // gathering tasks

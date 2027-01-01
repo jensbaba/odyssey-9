@@ -77,18 +77,20 @@ export const CAMS = [['bridge', 4.5, -30.6], ['spineA', 1.1, -14.6], ['hub', 6.5
 export const roomAt = (x, z) => ROOMS.find(r => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1);
 export const zoneOf = x => x < 60 ? 'ship' : x < 160 ? 'hull' : 'callisto';
 const doorSpan = (d, x, z, r) => d.ax === 'x' ? Math.abs(x - d.x) <= d.w / 2 - r && Math.abs(z - d.z) <= r + .12 : Math.abs(z - d.z) <= d.w / 2 - r && Math.abs(x - d.x) <= r + .12;
-// shut: optional set of door ids that block movement
-export function walk(x, z, r = .34, shut) {
+// How far two bodies stay apart; in a doorway they squeeze past each other
+export const girth = o => DOORS.some(d => Math.hypot(d.x - o.x, d.z - o.z) < 1.2) ? .62 : .8;
+// shut: optional set of door ids that block movement. fly: low furniture is no obstacle
+export function walk(x, z, r = .34, shut, fly) {
   let ok = false;
   for (const q of ROOMS) if (x >= q.x0 + r && x <= q.x1 - r && z >= q.z0 + r && z <= q.z1 - r) { ok = true; break; }
   if (!ok) for (const d of DOORS) if (doorSpan(d, x, z, r)) { if (shut && shut.has(d.id)) return false; ok = true; break; }
   if (!ok) return false;
-  for (const p of PROPS) if (Math.abs(x - p.x) < p.w + r && Math.abs(z - p.z) < p.d + r) return false;
+  for (const p of PROPS) if (!(fly && p.h <= 1.5) && Math.abs(x - p.x) < p.w + r && Math.abs(z - p.z) < p.d + r) return false;
   return true;
 }
-export function slide(o, dx, dz, r, shut) {
+export function slide(o, dx, dz, r, shut, fly) {
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .15)); dx /= n; dz /= n;
-  for (let i = 0; i < n; i++) { if (walk(o.x + dx, o.z, r, shut)) o.x += dx; if (walk(o.x, o.z + dz, r, shut)) o.z += dz; }
+  for (let i = 0; i < n; i++) { if (walk(o.x + dx, o.z, r, shut, fly)) o.x += dx; if (walk(o.x, o.z + dz, r, shut, fly)) o.z += dz; }
 }
 export function sight(ax, az, bx, bz, shut) {
   const L = Math.hypot(bx - ax, bz - az); if (L > 60) return false;

@@ -203,7 +203,7 @@ export function think(S, p, dt) {
   const w = a.path?.[0]; if (!w) { p.mv = 0; face(S, p, a, dt); return; }
   const dx = w[0] - p.x, dz = w[1] - p.z, d = Math.hypot(dx, dz); if (d < .3) { a.path.shift(); return; }
   const late = s.hurry && !S.hot, run = b.run && (late || p.stam > (a.tired ? .5 : .06)), boost = late && run && D > 6 && !S.alive().some(q => q.human && dist(p, q) < 26 && sight(p.x, p.z, q.x, q.z, shut)) ? 2 : 1; /* nobody sees him run, so he may run fast */ a.tired = b.run && !run; p.crouch = !!b.crouch && !run; if (run && b.id === 'flee' && a.slow < s.t - 9 && S.rnd() < dt * .05 * (1.3 - a.calm)) { a.slow = s.t + .7; ge(S, p, 'stumble'); } const sp = (p.crouch ? 1.5 : run ? 4.35 * boost : 2.6 * a.pace * (1 + Math.sin(s.t * .4 + a.way) * .07)) * (a.slow > s.t ? .45 : 1), ox = p.x, oz = p.z; p.mv = run ? 2 : 1;
-  let sx = 0, sz = 0; for (const r of ROLES) { const q = s.p[r]; if (q !== p && q.st === 'ok') { const e = dist(p, q); if (e < .7 && e > .01) { sx += (p.x - q.x) / e * .8; sz += (p.z - q.z) / e * .8; } } }
+  let sx = 0, sz = 0; for (const r of ROLES) { const q = s.p[r]; if (q === p || q.st !== 'ok') continue; const ex = q.x - p.x, ez = q.z - p.z, e = Math.hypot(ex, ez); if (e > 1.3 || ex * dx + ez * dz < 0) continue; const n = (1.3 - e) * (dx * ez - dz * ex > 0 ? -2.4 : 2.4); sx -= dz / d * n; sz += dx / d * n; } // step around whoever is in the way
   slide(p, (dx / d * sp + sx) * dt, (dz / d * sp + sz) * dt, .3, shut); if (!face(S, p, a, dt)) turn(p, Math.atan2(-dx, -dz), dt * 7); p.pitch = 0;
   if (Math.hypot(p.x - ox, p.z - oz) < sp * dt * .25) { a.stuck += dt; if (a.stuck > .7) { a.stuck = 0; a.path = null; slide(p, (S.rnd() - .5) * .8, (S.rnd() - .5) * .8, .3, shut); } } else a.stuck = 0;
 }

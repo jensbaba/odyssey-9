@@ -51,6 +51,7 @@ export function music(k, want, t = .4) { // want 0 to 1; below 1 the track also 
 }
 export const playing = () => Object.fromEntries(Object.entries(tracks).map(([k, m]) => [k, m.s ? +m.last.toFixed(2) : 0]));
 export const sleep = on => { if (A) on ? A.suspend() : A.resume(); };
+export const awake = () => A?.state === 'running';
 export const time = () => A ? A.currentTime : 0;
 export const talking = () => live.size;
 // A crewmate's recording. One voice per person: a new line cuts the old one off
