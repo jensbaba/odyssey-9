@@ -47,7 +47,7 @@ export function incident(S, k, room = 'cargo') {
 
 // ---- small talk between people who stand together and have nothing better to do
 function chats(S) {
-  const s = S.s; if (S.hot || s.ph === 3 || s.vote || s.q.length || s.t < (s.chatT ||= s.t + 9 + S.rnd() * 8) || S.phase.tasks.some(t => ['gather', 'group'].includes(t.kind) && S.open(t))) return; s.chatT = s.t + 3;
+  const s = S.s; if (S.hot || s.ph === 3 || s.vote || s.q.length || s.pt > S.phase.max - 12 || S.phase.tasks.every(t => s.done[t.id] || t.opt) || s.t < (s.chatT ||= s.t + 9 + S.rnd() * 8) || S.phase.tasks.some(t => ['gather', 'group'].includes(t.kind) && S.open(t))) return; s.chatT = s.t + 3;
   const told = s.told ||= [], L = CHATS.map((c, i) => i).filter(i => !told.includes(i) && CHATS[i].every(([r]) => { const p = s.p[r], a = s.p[CHATS[i][0][0]]; return p.st === 'ok' && !p.human && dist(p, a) < 6.5 && roomAt(p.x, p.z) === roomAt(a.x, a.z); })); if (!L.length) return;
   const i = S.pick(L); told.push(i); s.chatT = s.t + 20 + S.rnd() * 16; let t = 0; for (const [r, text] of CHATS[i]) { S.tell(r, text, t, { chat: 1 }); t += 1.3 + text.length * .05; } const A = s.p[CHATS[i][0][0]], Z = s.p[CHATS[i][1][0]]; for (const [p, q] of [[A, Z], [Z, A]]) if (p.ai) p.ai.face = { r: q.r, t: s.t + t };
 }
@@ -81,7 +81,7 @@ export function omen(S, k, dt) {
 export function calm(S, k, dt, prey) {
   const s = S.s, near = [...prey].sort((a, b) => dist(k, a) - dist(k, b))[0]; if (!near) return; const d = dist(k, near), lone = !S.alive().some(q => q !== near && dist(q, near) < 8);
   if (d < 3 && lone) { k.nerve = (k.nerve || 0) + dt; if (k.nerve > 4) { k.calm = false; S.expose(k); k.st = 'chase'; k.tgt = near.r; k.last = { x: near.x, z: near.z, t: s.t }; return; } } else k.nerve = 0;
-  if (s.t > (k.sayT ||= s.t + 8 + S.rnd() * 14)) { k.sayT = s.t + 26 + S.rnd() * 24; s.q.push({ t: s.t, from: k.mimic, text: copyLine(S, k) }); }
+  if (s.t > (k.sayT ||= s.t + 8 + S.rnd() * 14)) { k.sayT = s.t + 26 + S.rnd() * 24; s.q.push({ t: s.t, from: k.mimic, text: copyLine(S, k), copy: 1 }); }
   const board = s.pt > 110 || S.aboard().length > 0, seat = { x: -19.2 - (k.id % 3) * .8, z: 38.9 - (k.id % 2) * 1.8 }, g = board ? seat : near, keep = board ? .4 : 2.4;
   k.re -= dt; if (k.re <= 0) { k.re = .9; if (dist(k, g) > keep) S.goto(k, g.x, g.z); else k.path = null; }
   const w = k.path?.[0]; if (!w) { const t = ang(k, near) - k.yaw; k.yaw += Math.atan2(Math.sin(t), Math.cos(t)) * Math.min(1, dt * 3); return; }
@@ -94,13 +94,13 @@ function copyLine(S, k) { const key = S.s.p[k.mimic].st === 'dead' ? 'dead' : 'l
 export function roll(S, p) {
   const s = S.s; if (s.t < s.rollT || p.st !== 'ok') return false; s.rollT = s.t + 20; s.rolled = s.t;
   const L = S.alive().map(q => ({ from: q.r, text: (q.st === 'down' ? 'Down. ' : '') + (q.j === 'joe' && S.hot && (q.carry === 'case' || q.carry === 'keycase') ? ROOM[S.pick(['engine', 'med', 'nav', 'quarters'])].name : place(S, q)) }));
-  for (const k of s.k) if (k.mimic) L.push({ from: k.mimic, text: place(S, k) });
+  for (const k of s.k) if (k.mimic) L.push({ from: k.mimic, text: place(S, k), copy: 1 });
   const twice = s.k.some(k => k.mimic); for (const q of S.alive()) if (q.ai && twice) { q.ai.wary = s.t + 45; }
   s.q.push({ t: s.t, from: p.r, text: 'Count off.', roll: 1 }); let t = s.t; while (L.length) s.q.push({ t: t += .8, ...L.splice(Math.floor(S.rnd() * L.length), 1)[0], roll: 1 }); return true;
 }
 export const extra = S => S.s.k.find(k => k.mimic && k.st !== 'dead' && roomAt(k.x, k.z)?.id === 'craft');
 
 export function drama(S, dt) {
-  const s = S.s; if (s.q.length) { const now = s.q.filter(m => m.t <= s.t); if (now.length) { s.q = s.q.filter(m => m.t > s.t); for (const { from, text, roll, to, chat } of now) { const p = s.p[from]; if (chat && (p?.st !== 'ok' || S.hot)) continue; S.emit('line', { from, text, roll, to }); if (p?.ai && !p.busy && !roll) p.ge = [S.pick(['talk', 'talk', 'nod', 'shrug', 'point']), +s.t.toFixed(2), S.rnd() < .5 ? 1 : -1]; } } }
+  const s = S.s; if (s.q.length) { const now = s.q.filter(m => m.t <= s.t); if (now.length) { s.q = s.q.filter(m => m.t > s.t); let cut = 0; for (const { from, text, roll, to, chat, copy } of now) { if (s.ph === 5) break; const p = s.p[from]; if (chat && (cut || p?.st !== 'ok' || S.hot)) { cut = 1; s.q = s.q.filter(m => !m.chat); continue; } S.emit('line', { from, text, roll, to, copy }); if (p?.ai && !p.busy && !roll) p.ge = [S.pick(['talk', 'talk', 'nod', 'shrug', 'point']), +s.t.toFixed(2), S.rnd() < .5 ? 1 : -1]; } } }
   if (s.flick && s.t > s.flick) { s.flick = 0; s.dark = S.phase.dark || 0; } if (s.vote) count(S); faults(S); incidents(S, dt); chats(S); sightings(S, dt);
 }

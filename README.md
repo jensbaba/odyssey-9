@@ -6,7 +6,7 @@ First person horror for one to five players, in the browser on PC and phone. A f
 No build step. Serve the folder over HTTP, for example `npm start`, and open the page.
 
 ## Test
-`npm test` checks that every station is reachable, that all five roles can be finished by hand, and plays complete missions with bots.
+`npm test` checks that every station is reachable, that all five roles can be finished by hand, plays complete missions with bots, and checks that nobody says or knows something impossible.
 `node test/sim.mjs 24 1.3` plays 24 missions on hard and prints the endings.
 
 ## Layout
