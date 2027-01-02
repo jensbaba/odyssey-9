@@ -103,7 +103,8 @@ export class Outro {
     for (let i = C.length - 1; i > 0; i--) { const j = this.rnd() * (i + 1) | 0;[C[i], C[j]] = [C[j], C[i]]; } this.shots = [...A, title, ...C, ...B.slice(2)].map((q, i) => ({ ...q, a: CUT[i], b: CUT[i + 1] })); this.stop = END;
     const w = this.o.after ?? (E.after || (this.rnd() < .5 ? 'any' : 'none')); if (w !== 'none') { const n = w === 'any' ? Object.keys(AFTER).filter(a => AFTER[a].when(k)) : [w], id = n[this.rnd() * n.length | 0], a = AFTER[id]; if (a) { this.shots.push({ ...a.shot(k), id: 'after:' + id, a: END + 1.1, b: END + 1.1 + a.d, cues: a.cues, after: 1 }); this.stop = END + 1.1 + a.d; } }
   }
-  picture(S, r) { const v = this.v, f = v.film; v.film = null; v.post.grade(); const c = v.photo(S, r); v.film = f; v.post.grade(...LOOK[this.end.e]); return c; }
+  // printed during the film: without the sets, the colours and the things that float in it
+  picture(S, r) { const v = this.v, f = v.film, L = [this.sets.photo, this.sets.mugs, ...Object.values(this.sets.g)].filter(o => o?.visible); v.film = null; v.post.grade(); for (const o of L) o.visible = false; const c = v.photo(S, r); for (const o of L) o.visible = true; v.film = f; v.post.grade(...LOOK[this.end.e]); return c; }
   info() { return this.shots.map(q => `${q.a.toFixed(1)} ${q.id}${q.line ? ': ' + q.line : ''}`); }
   // ---- the layers on top of the picture
   dom() {

@@ -11,7 +11,7 @@ for (let g = 0; g < N; g++) {
       if (e.k === 'line') { const first = CHATS.find(x => x[0][0] === e.from && x[0][1] === e.text), last = open && open.at(-1)[1] === e.text; if (first) { open = first; add('chats'); } else if (last) { open = null; add('chats finished'); } }
       if (before === 5 && S.s.ph === 5 && ['line', 'radio'].includes(e.k) && e.from !== 'signal' && ![...tape].some(t => t === e.text || t.replace('Case', INFO[S.s.who.case].short) === e.text)) fail('not on the recording', e.from, e.text);
       if (e.k === 'note' && /Clamps closed/.test(e.text)) notes++; if (e.k === 'dead') add('deaths'); if (e.k === 'door' && e.on) add('lockers opened'); if (e.k === 'found') { add('bodies found'); if (S.s.p[e.r].st !== 'dead') fail('found somebody alive', e.r); }
-    } S.ev.length = 0; if (S.hot) open = null;
+    } const pics = S.ev.filter(e => e.k === 'photo'), left = S.ev.some(e => e.k === 'phase'); if (pics.length > 1) fail('photos on top of each other', pics.length); if (left && pics.some(e => !e.quiet || S.s.photos[e.i].shot !== 'group')) fail('a photo nobody took'); if (pics.some(e => S.s.photos[e.i].ph !== before)) fail('photo of the wrong chapter'); if (pics.length) add(pics[0].quiet ? 'photos kept quiet' : 'photos'); S.ev.length = 0; if (S.hot) open = null;
     for (const r of ROLES) if (S.s.know[r].st === 'dead' && S.s.p[r].st !== 'dead' && S.s.p[r].st !== 'down') fail('believed dead', r);
   }
   if (!S.s.end) fail('no ending', g); if (notes > 3) fail('the latch note keeps coming back', notes); add('end ' + S.s.end?.e); if (S.s.end?.e !== 'loss' && !S.s.end?.on.length) fail('an empty pod left');

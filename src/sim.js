@@ -140,7 +140,7 @@ export class Sim {
   }
   complete(t, p) {
     const s = this.s; if (s.done[t.id]) return; s.done[t.id] = p ? p.r : 1; if (p) this.stat(p.r, 'tasks');
-    if (t.kind === 'photo' || t.kind === 'group') this.photo(t.shot, p);
+    if (t.kind === 'photo' || t.kind === 'group') this.photo(t.shot, p); if (t.kind === 'group') s.leave = -3.8; // time to look at it before the next chapter
     if (t.kind === 'carry' && p) { p.carry = t.item; s.item[t.item] = 0; }
     if (p && t.take) p.carry = 'box'; if (p && t.drop && p.carry === 'box') p.carry = null; if (p && t.say && p.st === 'ok') this.tell(p.r, t.say, .5); if (t.fx) this.fx(t.fx, p); if (t.vote) { if (s.ph === 3) s.k = []; ask(this, t.vote); }
     if (t.id === 'x4') { s.sys.relay = true; this.emit('note', { text: 'Clamp relay fixed. Nobody has to stay' }); }
@@ -161,14 +161,14 @@ export class Sim {
     let q = AIM[shot]; if (shot === 'crew') { const o = this.alive().filter(q => q !== p && zoneOf(q.x) === zoneOf(p.x)).sort((a, b) => dist(a, p) - dist(b, p)).find(q => dist(q, p) > 1); q = o && [o.x, 1.25, o.z]; } if (!q) return null; if (shot === 'jupiter' && zoneOf(p.x) === 'hull') q = [330, 60, 70, 1];
     const dx = q[0] - (q[3] ? 0 : p.x), dy = q[1] - (q[3] ? 0 : 1.62), dz = q[2] - (q[3] ? 0 : p.z); return [Math.atan2(-dx, -dz), Math.atan2(dy, Math.hypot(dx, dz)) * (shot === 'jupiter' ? .85 : 1)];
   }
-  photo(shot, by) { // who stands where, exactly as it is at this moment
+  photo(shot, by, quiet) { // who stands where, exactly as it is at this moment. Quiet: kept for the end, nobody gets to see it now
     const s = this.s, crew = this.alive().map(p => ({ r: p.r, x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: p.yaw, st: p.st, c: p.crouch ? 1 : 0, g: p.gun ? 1 : 0, mv: p.mv })), date = this.phase.date, seen = s.k.filter(k => k.st !== 'dead' && zoneOf(k.x) === zoneOf((by || this.J('mateo')).x)).map(k => ({ id: k.id, x: k.x, z: k.z }));
     if (shot === 'group' || shot === 'four') {
       const who = crew.filter(c => shot === 'group' || c.r !== by?.r), snap = shot === 'group' && s.snap || this.pose(who.map(c => c.r));
       for (const c of who) { const [x, z, low] = snap.at[c.r] || [0, -7.4], real = shot === 'group' && Math.abs(c.x) < 3.1 && c.z > -11.5 && c.z < -5.4; if (!real) { c.x = x; c.z = z; } c.c = c.c || (low && !s.p[c.r].human) ? 1 : 0; const to = angTo(c, { x: 0, z: -3.2 }); c.yaw = real && s.p[c.r].human ? c.yaw : to + (this.rnd() - .5) * .25; c.mv = 0; c.a = snap.act[c.r]; c.look = this.rnd() < .16 ? 1 : 0; c.blink = this.rnd() < .08 ? 1 : 0; } if (who.length > 1) for (let n = 0; n < 6; n++) for (const a of who) for (const b of who) { const d = dist(a, b); if (a !== b && d < .8) { const f = (.8 - d) / 2, ux = d > .01 ? (a.x - b.x) / d : 1; a.x += ux * f + .01; b.x -= ux * f; } }
-      s.photos.push({ shot, date, cam: [0, 1.45, -3.2, 0, -.05], crew: who, odd: shot === 'group' && this.rnd() < .22 ? 1 + Math.floor(this.rnd() * 2) : 0 });
-    } else if (by) { const a = by.human ? null : this.aimAt(by, shot); if (a) { by.yaw = a[0]; by.pitch = a[1]; } s.photos.push({ shot, date, by: by.r, cam: [+by.x.toFixed(2), 1.62, +by.z.toFixed(2), by.yaw, by.pitch], crew: crew.filter(c => c.r !== by.r), k: seen }); }
-    else return; this.emit('photo', { i: s.photos.length - 1, by: by?.r });
+      s.photos.push({ shot, date, ph: s.ph, dk: s.dark, cam: [0, 1.45, -3.2, 0, -.05], crew: who, odd: shot === 'group' && this.rnd() < .22 ? 1 + Math.floor(this.rnd() * 2) : 0 });
+    } else if (by) { const a = by.human ? null : this.aimAt(by, shot); if (a) { by.yaw = a[0]; by.pitch = a[1]; } s.photos.push({ shot, date, ph: s.ph, dk: s.dark, by: by.r, cam: [+by.x.toFixed(2), 1.62, +by.z.toFixed(2), by.yaw, by.pitch], crew: crew.filter(c => c.r !== by.r), k: seen }); }
+    else return; this.emit('photo', { i: s.photos.length - 1, by: by?.r, quiet });
   }
   pose(who) { // a loose arrangement in front of the tripod, never the same one
     const L = [...who].sort(() => this.rnd() - .5), n = L.length, kind = Math.floor(this.rnd() * 4), at = {}, act = {}; L.forEach((r, i) => { const u = i - (n - 1) / 2; at[r] = kind === 0 ? [u * .98, -7.3 - Math.abs(u) * .2] : kind === 1 ? [u * .9, -7.7 + Math.abs(u) * .32] : kind === 2 ? (i < 2 ? [(i - .5) * 1.25, -6.5, 1] : [(i - 2 - (n - 3) / 2) * 1.05, -7.7]) : [u * .82 + (this.rnd() - .5) * .25, -7.2 - (i % 2) * .75]; act[r] = this.pick({ mateo: ['thumbs', 'cheese', 'hips', 'salute'], case: ['cross', 'hips', 'thumbs', 'flex'], joe: ['cross', 'behind', 'none', 'hips'], speed: ['jump', 'flex', 'cheese', 'wave'], kreek: ['salute', 'thumbs', 'cross', 'none'] }[r]); }); return { at, act };
@@ -375,8 +375,8 @@ export class Sim {
     }
     if (this.chatting) return; // let them finish the sentence
     if (ph.tasks.every(t => s.done[t.id] || t.opt)) { s.leave = (s.leave || 0) + dt; if (s.leave > 1.4) { s.leave = 0; this.next(); } return; }
-    if (s.pt > ph.max) { // nobody can stall the mission: finish what is left and move on
-      for (const t of ph.tasks) if (!s.done[t.id]) { if (t.shot || t.fx === 'locker') this.complete(t, t.who ? this.J(t.who) : null); else s.done[t.id] = 1; } s.leave = 0; this.next();
+    if (s.pt > ph.max && (!s.snap || s.fault)) { // nobody can stall the mission: move on. A photo nobody took does not exist, except the group photo, the film ends on it
+      for (const t of ph.tasks) if (!s.done[t.id]) { if (t.fx === 'locker') this.complete(t, this.J(t.who)); else { s.done[t.id] = 1; if (t.kind === 'group') this.photo(t.shot, null, 1); } } s.leave = 0; this.next();
     }
   }
   end(launched) {
