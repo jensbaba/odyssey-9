@@ -1,5 +1,5 @@
 // Authoritative simulation. All state lives in this.s as plain data, so it can be saved, sent and resumed on another device.
-import { PHASES, ROLES, LINES, INFO, TAPE, FAULTS, LOOKS } from './story.js'; import { plan, deal } from './plan.js';
+import { PHASES, ROLES, LINES, URGENT, INFO, TAPE, FAULTS, LOOKS } from './story.js'; import { plan, deal } from './plan.js';
 import { STATION, LOCKERS, DOORS, DOOR, VENTS, VENT, ROOM, ROOMS, roomAt, zoneOf, slide, sight, findPath, walk, girth } from './world.js';
 import { think } from './ai.js'; import { drama, ask, cast, fixed, trouble, omen, calm, roll, extra, accuse, bond } from './drama.js';
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -12,6 +12,10 @@ export const AIM = { earth: [0, 9, -60], jupiter: [-60, 160, -420, 1], europa: [
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const SPAWN = { hub: [0, -10.5], bridge: [0, -33], hull: [103, 0], callisto: [209.5, 0], quarters: [-4.5, 7] };
 
+const LATCH = .3; // how often he is allowed to reach it
+// {in} in a line becomes the place where it happens
+const PLAIN = { security: 1, nav: 1, quarters: 1, med: 1, engine: 1 }, SPOT = { bridge: 'on the bridge', hub: 'in the hub', cargo: 'in Cargo', airlock: 'in the airlock', bay: 'in the bay', craft: 'in the pod', hull: 'on the hull', callisto: 'out here' };
+export const where = (text, at) => { const r = roomAt(at.x, at.z), w = !r ? 'over here' : SPOT[r.id] || `in ${PLAIN[r.id] ? '' : 'the '}${r.name}`; return text.replace(/(^|[.!?] )?\{in\}/g, (_, a) => a == null ? w : a + w[0].toUpperCase() + w.slice(1)); };
 export class Sim {
   constructor(opt = {}, saved) {
     if (saved) { this.s = saved; this.ev = []; return; }
@@ -21,7 +25,7 @@ export class Sim {
     for (const r of ROLES) this.s.know[r] = { t: 0, st: 'ok' };
     const at = [...TAPES]; for (let i = 0; i < 2; i++) { const [x, z] = at.splice(Math.floor(this.rnd() * at.length), 1)[0]; this.s.tapes.push({ x, z, got: 0 }); }
     for (const r of ROLES) this.s.p[r] = { r, j: jobs[r], human: humans.includes(r), x: 0, z: 0, yaw: 0, pitch: 0, mv: 0, hp: 100, st: 'ok', bleed: 0, grab: 0, mash: 0, stam: 1, carry: null, gun: false, ammo: 288, mag: 96, warm: 0, rl: 0, shot: false, film: 30, fire: false, cd: [0, 0, 0, 0, 0], light: true, crouch: false, busy: null, seen: 0, aboard: false, bash: 0, ai: null };
-    this.s.fate = this.rnd() < .94 ? 18 + this.rnd() * 38 : 0; this.enter(0);
+    const late = this.rnd(); this.s.fate = late < LATCH ? 999 : late < .94 ? 18 + this.rnd() * 38 : 0; this.enter(0);
   }
   rnd() { let t = this.s.rs = (this.s.rs + 0x6D2B79F5) | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   pick(a) { return a[Math.floor(this.rnd() * a.length)]; }
@@ -43,7 +47,7 @@ export class Sim {
   get plan() { const s = this.s; return plan(s.seed, s.mode, s.force); }
   get phase() { return this.plan.P[this.s.ph]; }
   J(job) { return this.s.p[this.s.who[job]]; }
-  // O Algo rarely makes it. When nobody plays him, eight missions out of ten are against him
+  // O Algo rarely makes it. When nobody plays him, eight missions out of ten are against him. In some of those (fate 999) they let him get as far as the latch
   doomed(p) { return p.r === 'mateo' && !p.human && !!this.s.fate && this.s.ph === 6; }
   tw(k) { return this.hot && this.plan.tw.has(k); }
   get chatting() { return this.s.q.some(m => m.chat); }
@@ -53,13 +57,20 @@ export class Sim {
   clock() { const c = this.phase.clock; return c ? c[0] + this.s.pt * c[1] : 0; }
   line(r, key, vars = {}) { // no line comes back before the others had their turn
     const L = LINES[key][r], k = key + r, used = this.s.said[k] ||= []; if (used.length >= L.length) used.splice(0, L.length - 1); const i = this.pick(L.map((_, i) => i).filter(i => !used.includes(i))) ?? 0; used.push(i);
-    return L[i].replaceAll('{r}', vars.room ? ROOM[vars.room].name : '').replaceAll('{n}', vars.n ? INFO[vars.n].short : 'them');
+    return where(L[i], vars.at || this.s.p[r] || {}).replaceAll('{n}', vars.n ? INFO[vars.n].short : 'them');
   }
-  say(r, key, vars) { // spoken line plus radio: every living crewmate hears it
+  say(r, key, vars) { if (key === 'mimic' && vars.n === r) key = 'self'; // spoken line plus radio: every living crewmate hears it
     const p = this.s.p[r]; this.radio({ from: r, text: this.line(r, key, vars), x: p.x, z: p.z, room: roomAt(p.x, p.z)?.id, key, n: vars?.n, fake: false });
   }
   tell(r, text, t = 0, x = {}) { this.s.q.push({ t: this.s.t + t, from: r, text, ...x }); }
-  radio(m) { if (this.s.ph === 5) return; /* the cockpit recording has its own text */ m.t = this.s.t; this.s.radio = m; this.emit('radio', { from: m.from, text: m.text, clip: m.clip, fake: m.fake }); for (const q of this.alive()) if (q.ai && q.r !== m.from) (q.ai.inbox ||= []).push(m); }
+  // One voice at a time. What is urgent cuts in, the rest waits in s.q or is not said at all. A player is never held back
+  free(pri) { const m = this.s.mic; return !m || this.s.t >= m.t || pri > m.p; }
+  speak(k, m, pri = 1) { this.s.mic = { t: this.s.t + .9 + m.text.length * .045, p: pri }; this.emit(k, m); }
+  air(m, pri) { this.s.radio = m; this.speak('radio', { from: m.from, text: m.text, clip: m.clip, fake: m.fake }, pri); }
+  radio(m) {
+    if (this.s.ph === 5) return; /* the cockpit recording has its own text */ m.t = this.s.t; const pri = m.clip || m.said ? 3 : URGENT[m.key] || 0, now = pri === 3 || this.free(pri); if (!now && !pri) return;
+    if (now) this.air(m, pri); else this.s.q.push({ t: m.t, from: m.from, text: m.text, pri, call: m }); for (const q of this.alive()) if (q.ai && q.r !== m.from) (q.ai.inbox ||= []).push(m);
+  }
   noise(x, z, r, by) { this.s.noises.push({ x, z, r, by, t: this.s.t }); }
 
   enter(i) {
@@ -193,7 +204,7 @@ export class Sim {
     if (a === 'bash') { if (p.bash > s.t || p.grab) return; p.bash = s.t + 1.6; this.emit('bash', { r }); for (const k of s.k) if (dist(p, k) < 2 && angDiff(p.yaw, angTo(p, k)) < 1.1) { if (k.mimic) { this.stat(r, 'unmasked'); this.expose(k); } this.stun(k, 1.1); k.hp -= 12; } for (const q of this.alive()) if (q.grab && dist(p, q) < 2.2) { const k = s.k.find(k => k.id === q.grab); if (k) this.stun(k, 1.5); q.grab = 0; } for (const q of this.alive()) if (q !== p && q.st === 'ok' && dist(p, q) < 1.7 && angDiff(p.yaw, angTo(p, q)) < .8) this.emit('bump', { r: q.r }); return true; }
     if (a === 'vote') return cast(this, r, x); if (a === 'blame') return accuse(this, r, x); if (a === 'pose') { if (s.snap && typeof x === 'string') { s.snap.act[r] = x; p.ge = [x, +s.t.toFixed(2), 1]; } return true; } if (a === 'roll') return roll(this, p);
     if (a === 'reload') return this.reload(p);
-    if (a === 'ping') { this.radio({ from: r, text: ({ help: 'I need help.', key: 'One here.', go: 'Get to the bay.', ok: 'Clear here.', follow: 'Stay with me.', split: 'Split up and work.' })[x] || 'Clear here.', x: p.x, z: p.z, room: roomAt(p.x, p.z)?.id, key: x === 'help' ? 'help' : x === 'key' ? 'sight' : x === 'go' ? 'go' : x === 'follow' ? 'follow' : x === 'split' ? 'split' : 'ok', fake: false }); return true; }
+    if (a === 'ping') { this.radio({ from: r, text: ({ help: where('I need help {in}.', p), key: where('One {in}.', p), go: 'Get to the bay.', ok: 'Clear here.', follow: 'Stay with me.', split: 'Split up and work.' })[x] || 'Clear here.', said: 1, x: p.x, z: p.z, room: roomAt(p.x, p.z)?.id, key: x === 'help' ? 'help' : x === 'key' ? 'sight' : x === 'go' ? 'go' : x === 'follow' ? 'follow' : x === 'split' ? 'split' : 'ok', fake: false }); return true; }
     if (a === 'ab') return this.ability(p, x.i, x.arg);
     return false;
   }
@@ -213,7 +224,7 @@ export class Sim {
       if (!this.hot || s.ph === 5) return tell('Not yet');
       if (i === 0) { s.loop = s.t + 35; this.emit('note', { text: 'Cameras looped, 35 s', to: p.r }); return cd(40); }
       if (i === 1) { const R = ROOM[arg]; if (!R) return false; let n = 0; for (const k of s.k) if (!['chase', 'latched', 'stunned'].includes(k.st)) { this.goto(k, (R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2); k.st = 'lured'; n++; } this.emit('note', { text: n ? `${n} Keys to ${R.name}` : 'No Keys around', to: p.r }); return cd(25); }
-      if (i === 2) { const [r, room] = arg || []; if (!s.p[r] || !ROOM[room]) return false; const R = ROOM[room]; this.radio({ from: r, text: this.pick(LINES.fake[r]).replace('{r}', R.name), x: (R.x0 + R.x1) / 2, z: (R.z0 + R.z1) / 2, room, key: 'help', fake: true }); return cd(30); }
+      if (i === 2) { const [r, room] = arg || []; if (!s.p[r] || !ROOM[room]) return false; const R = ROOM[room]; this.radio({ from: r, text: where(this.pick(LINES.fake[r]), { x: (R.x0 + R.x1) / 2, z: (R.z0 + R.z1) / 2 }), x: (R.x0 + R.x1) / 2, z: (R.z0 + R.z1) / 2, room, key: 'help', fake: true }); return cd(30); }
       if (i === 3) { if (p.carry !== 'case') return tell('You need a case from Cargo'); const k = s.k.filter(k => dist(k, p) < 2.6 && !k.mimic).sort((a, b) => dist(a, p) - dist(b, p))[0]; if (!k) return tell('Get closer to a Key'); this.noise(p.x, p.z, 14, p.r); if (k.st !== 'stunned' && this.rnd() < .3) { this.stun(k, 1.2); p.cd[3] = s.t + 7; this.emit('bang', { x: k.x, z: k.z }); return tell('It got out. Stun it first'); } s.k = s.k.filter(q => q !== k); for (const q of ROLES) if (s.p[q].grab === k.id) s.p[q].grab = 0; p.carry = 'keycase'; this.emit('note', { text: 'Hide the case in the craft', to: p.r }); return cd(6); }
     }
     if (p.j === 'speed') {
@@ -329,7 +340,7 @@ export class Sim {
       if (t.kind === 'group') { if (here.length >= Math.ceil(n / 2) && !s.snap) { s.snap = { ...this.pose(all.map(p => p.r)), t: s.t + t.dur }; this.emit('snap', { until: s.snap.t }); } if (s.snap && s.t > s.snap.t) { this.complete(t); s.snap = null; } continue; }
       // everybody there: start at once. Players there and a bot still walking: a moment. A player missing: a bit longer, but not forever
       s.wait = here.length === n ? s.wait + dt * 3 : H.length && H.every(p => here.includes(p)) ? s.wait + dt * 1.2 : here.length >= Math.ceil(n / 2) ? s.wait + dt * .35 : s.wait;
-      if (s.wait > t.dur * 3 && !this.chatting) { s.prog.scene = s.prog.scene ?? 0; if (t.scene && s.prog.scene < t.scene.length) { if (s.t > (s.sceneT || 0)) { const [w, x] = t.scene[s.prog.scene++]; if (w === '*') { this.emit(x); s.sceneT = s.t + 3.2; } else { s.sceneT = s.t + .9 + x.length * .043; this.emit('line', { from: w, text: x }); if (s.p[w]?.ai) s.p[w].ge = [this.pick(['talk', 'talk', 'shrug', 'nod', 'point', 'no']), +s.t.toFixed(2), this.rnd() < .5 ? 1 : -1]; } } } else if (s.t > (s.sceneT || 0)) { s.wait = 0; s.prog.scene = 0; this.complete(t); } }
+      if (s.wait > t.dur * 3 && !this.chatting) { s.prog.scene = s.prog.scene ?? 0; if (t.scene && s.prog.scene < t.scene.length) { if (s.t > (s.sceneT || 0) && this.free(1)) { const [w, x] = t.scene[s.prog.scene++]; if (w === '*') { this.emit(x); s.sceneT = s.t + 3.2; } else { s.sceneT = s.t + .9 + x.length * .045; this.speak('line', { from: w, text: x }); if (s.p[w]?.ai) s.p[w].ge = [this.pick(['talk', 'talk', 'shrug', 'nod', 'point', 'no']), +s.t.toFixed(2), this.rnd() < .5 ? 1 : -1]; } } } else if (s.t > (s.sceneT || 0)) { s.wait = 0; s.prog.scene = 0; this.complete(t); } }
     }
     this.doom(dt);
     this.chapter(ph, dt);
@@ -362,6 +373,7 @@ export class Sim {
       if (this.tw('faces') && !s.copied2 && s.pt > 95) { s.copied2 = 1; const v = this.pick(VENTS), k = this.spawnAt(v.x, v.z, 2); k.mimic = this.pick(ROLES); k.calm = true; }
       const cap = 2 + (this.tw('swarm') ? 2 : 0) + Math.round(s.diff) + (s.pt > 180 ? 1 : 0) + (s.pick.signal === 0 ? 1 : 0); if (s.k.length < cap && s.t > s.nextSpawn) { s.nextSpawn = s.t + 21 - s.diff * 5; this.spawn(); }
       if (s.pt > 130 && !s.joeTurned) { s.joeTurned = true; this.emit('turned'); const j = this.J('joe'); if (s.mode !== 'joe' && j.st === 'ok') this.say(j.r, 'turned'); }
+      if (s.sys.relay) s.fate = Math.min(s.fate, s.pt); // nobody has to stay behind, so they come for him now
       if (s.launch > 0) {
         s.launch -= dt; if (!s.sys.relay && s.lever && (s.p[s.lever].st !== 'ok' || dist(s.p[s.lever], STATION.lever) > 2)) s.lever = null;
         if (s.launch <= 0) {

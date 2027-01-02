@@ -3,11 +3,15 @@ import { Sim } from '../src/sim.js'; import { ROLES, CHATS, TAPE, INFO } from '.
 const N = +process.argv[2] || 12, off = +process.argv[3] || 0, c = {}, add = k => c[k] = (c[k] || 0) + 1; let bad = 0; const fail = (...x) => { bad++; console.log(...x); };
 const tape = new Set(TAPE.flatMap(l => [...l[2], ...(l[4] || [])])), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 for (let g = 0; g < N; g++) {
-  const human = ROLES[g % 5], S = new Sim({ seed: 300 + (g + off) * 53, humans: [human] }); let ph = -1, open = null, notes = 0; S.s.p[human].human = true;
+  const human = ROLES[g % 5], S = new Sim({ seed: 300 + (g + off) * 53, humans: [human] }); let ph = -1, open = null, notes = 0; const speak = S.speak.bind(S); S.s.p[human].human = true;
+  S.speak = (k, m, pri = 1) => { if (pri < 3 && !m.roll && !S.free(pri)) fail('two voices at once', m.from, m.text); add('lines'); speak(k, m, pri); };
   while (!S.s.end && S.s.t < 2600) {
     if (S.s.ph !== ph) { ph = S.s.ph; if (open) fail('chat crosses a chapter', open[0][1]); open = null; if (S.phase.spawn) for (const a of ROLES) { const p = S.s.p[a]; if (!walk(p.x, p.z, .3)) fail('starts in a wall', a, ph); for (const b of ROLES) if (b > a && dist(p, S.s.p[b]) < 1.1) fail('starts on top of somebody', a, b, ph, dist(p, S.s.p[b])); } S.s.p[human].human = false; }
     const before = S.s.ph; if (S.s.ph < 4 && S.s.pt > S.phase.max - .1 && S.chatting) add('chapter waited'); S.tick(.05);
     for (const e of S.ev) {
+      if (['line', 'radio'].includes(e.k)) { // one voice at a time, unless it is urgent, and every line is finished text
+        if (/[{}]|undefined/.test(e.text)) fail('unfinished line', e.text); if (new RegExp(`(that isn't|That's not|copy of|That one isn't|saw|Step away from) ${INFO[e.from]?.short}\\b`).test(e.text)) fail('talks about himself', e.from, e.text);
+      }
       if (e.k === 'line') { const first = CHATS.find(x => x[0][0] === e.from && x[0][1] === e.text), last = open && open.at(-1)[1] === e.text; if (first) { open = first; add('chats'); } else if (last) { open = null; add('chats finished'); } }
       if (before === 5 && S.s.ph === 5 && ['line', 'radio'].includes(e.k) && e.from !== 'signal' && ![...tape].some(t => t === e.text || t.replace('Case', INFO[S.s.who.case].short) === e.text)) fail('not on the recording', e.from, e.text);
       if (e.k === 'note' && /Clamps closed/.test(e.text)) notes++; if (e.k === 'dead') add('deaths'); if (e.k === 'door' && e.on) add('lockers opened'); if (e.k === 'found') { add('bodies found'); if (S.s.p[e.r].st !== 'dead') fail('found somebody alive', e.r); }

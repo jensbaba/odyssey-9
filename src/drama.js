@@ -66,7 +66,7 @@ function sightings(S, dt) {
   if (id === 'launch') { s.omened = s.ph; s.dark = .85; s.flick = s.t + 1.1; S.emit('flick'); return; }
   if (!['hull', 'watch', 'callisto', 'breach'].includes(id) || s.k.length) return;
   if (id === 'breach' && s.omenPart !== 1 && s.pt > 45) { // first the voice, later the shape
-    s.omenPart = 1; s.omenAt = s.pt + 22 + S.rnd() * 20; const r = S.pick(S.alive().filter(p => !p.human).map(p => p.r)); if (!r) return; s.q.push({ t: s.t, from: r, text: S.pick(ECHO) }, { t: s.t + 3.4, from: r, text: S.pick(['That was not me.', 'Who said that?', 'I did not say that.']) }); return;
+    s.omenPart = 1; s.omenAt = s.pt + 22 + S.rnd() * 20; const r = S.pick(S.alive().filter(p => !p.human).map(p => p.r)); if (!r) return; s.q.push({ t: s.t, from: r, text: S.pick(ECHO) }, { t: s.t + 3.4, from: r, text: S.pick(['That wasn\'t me.', 'Who said that?', 'I didn\'t say that.']) }); return;
   }
   const seers = S.alive().filter(p => p.human), p = S.pick(seers.length ? seers : S.alive());
   for (let i = 0; i < 14; i++) { const a = p.yaw + (S.rnd() - .5) * 1.5, d = 9 + S.rnd() * 8, x = p.x - Math.sin(a) * d, z = p.z - Math.cos(a) * d; if (zoneOf(x) !== zoneOf(p.x) || !walk(x, z, .4) || !sight(p.x, p.z, x, z, S.shut()) || S.alive().some(q => dist(q, { x, z }) < 7.5)) continue; const k = S.spawnAt(x, z, Math.floor(S.rnd() * 3)); k.st = 'omen'; k.yaw = ang(k, p); k.until = s.t + 10; k.seen = 0; s.omened = s.ph; return; }
@@ -101,6 +101,10 @@ export function roll(S, p) {
 export const extra = S => S.s.k.find(k => k.mimic && k.st !== 'dead' && roomAt(k.x, k.z)?.id === 'craft');
 
 export function drama(S, dt) {
-  const s = S.s; if (s.q.length) { const now = s.q.filter(m => m.t <= s.t); if (now.length) { s.q = s.q.filter(m => m.t > s.t); let cut = 0; for (const { from, text, roll, to, chat, copy } of now) { if (s.ph === 5) break; const p = s.p[from]; if (chat && (cut || p?.st !== 'ok' || S.hot)) { cut = 1; s.q = s.q.filter(m => !m.chat); continue; } S.emit('line', { from, text, roll, to, copy }); if (p?.ai && !p.busy && !roll) p.ge = [S.pick(['talk', 'talk', 'nod', 'shrug', 'point']), +s.t.toFixed(2), S.rnd() < .5 ? 1 : -1]; } } }
+  const s = S.s; if (s.q.length && s.ph !== 5) for (const m of s.q.filter(m => m.t <= s.t).sort((a, b) => (b.pri || 1) - (a.pri || 1))) { // whoever is most urgent goes first
+    if (!s.q.includes(m)) continue; const { from, text, roll, to, chat, copy, call, pri = 1, max = S.hot ? 6 : 14 } = m, p = s.p[from], gone = !copy && !call?.fake && ['dead', 'gone'].includes(p?.st); if (chat && (p?.st !== 'ok' || S.hot)) { s.q = s.q.filter(m => !m.chat); continue; }
+    const wait = !to && !roll && (!S.free(pri) || (!chat && pri < 2 && S.chatting)); if (wait && (chat || s.t - m.t < max) && !gone) continue; s.q = s.q.filter(q => q !== m); if (wait || gone) continue;
+    if (call) { S.air(call, pri); continue; } const l = { from, text, roll, to, copy }; if (to) S.emit('line', l); else S.speak('line', l); if (p?.ai && !p.busy && !roll) p.ge = [S.pick(['talk', 'talk', 'nod', 'shrug', 'point']), +s.t.toFixed(2), S.rnd() < .5 ? 1 : -1];
+  }
   if (s.flick && s.t > s.flick) { s.flick = 0; s.dark = S.phase.dark || 0; } if (s.vote) count(S); faults(S); incidents(S, dt); chats(S); sightings(S, dt);
 }

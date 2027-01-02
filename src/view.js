@@ -7,6 +7,8 @@ import { materials, environment, tex } from './materials.js'; import { Bag, buil
 const TIER = { low: { px: 1.35, samples: 2, pool: 3, mates: 1, shadow: 0, dust: 90 }, mid: { px: 1.5, samples: 4, pool: 5, mates: 2, shadow: 1024, dust: 160 }, high: { px: 2, samples: 4, pool: 6, mates: 3, shadow: 2048, dust: 260 } };
 export const NOISE = `float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float N(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}float F(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*N(p);p=p*2.03+7.1;a*=.5;}return s;}`;
 const wrap = a => { a %= 6.28319; return a > 3.14159 ? a - 6.28319 : a < -3.14159 ? a + 6.28319 : a; };
+// A flashlight (yours reaches 28 m, those of the others 16) does not burn out what is right in front of it. Far away nothing changes
+THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace('pow( lightDistance, decayExponent )', 'pow( cutoffDistance > 25.0 || cutoffDistance == 16.0 ? length( vec2( lightDistance, 2.6 ) ) : lightDistance, decayExponent )');
 
 export class View {
   constructor(canvas, tier) {
