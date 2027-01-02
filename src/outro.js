@@ -29,7 +29,7 @@ const SHOTS = {
   hall: k => ({ cam: [[0, 1.1, 12.6], [0, 1.25, 9.4]], look: [[0, 1.3, 0], [0, 1.35, 0]], fov: [40, 36], ph: 6, dark: .35, keys: [[.15, -.2, .1, 5.6], [-.45, -1.6, -.4, 3.4, 1]], glow: [0, 2, 3.5, '#ff4a20', 8] }),
   mugs: k => ({ cam: [[3.8, 1.2, -4.0], [2.9, 1.3, -4.9]], look: [[-2.6, 1.75, -9], [-2.9, 1.95, -9.4]], fov: [48, 44], ph: 5, dark: .45, mugs: [0, 1.5, -7.2, 1.9], glow: [-1.5, 2.3, -7, '#ffb07a', 7] }),
   bridge: k => ({ cam: [[.9, 1.35, -31.4], [.3, 1.5, -33.4]], look: [[-.3, 1.6, -40], [-.8, 1.9, -40]], fov: [46, 42], ph: 5, dark: .6, mugs: [0, 1.5, -35, 1.2], glow: [0, 2.3, -36.4, '#ff9a60', 6] }),
-  lastlight: k => ({ cam: [[-3.6, 1.25, 7.4], [-4.5, 1.3, 6.5]], look: [[-9.3, 1.35, 2.9], [-9.3, 1.35, 2.9]], fov: [42, 37], ph: 5, dark: .7, card: k.home('mateo') ? null : [-7.3, 1.45, 4.5], glow: [-7.6, 2.1, 4, '#ffd0a0', 7] }),
+  lastlight: k => ({ cam: [[-3.6, 1.25, 7.4], [-4.5, 1.3, 6.5]], look: [[-9.3, 1.35, 3.6], [-9.3, 1.35, 3.7]], fov: [42, 37], ph: 5, dark: .7, card: k.home('mateo') ? null : [-7.3, 1.45, 4.5], glow: [-7.6, 2.1, 4, '#ffd0a0', 7] }),
   photofloat: k => ({ cam: [[.35, 1.35, 5.7], [.15, 1.38, 5.15]], look: [[0, 1.4, 3], [0, 1.4, 3]], fov: [38, 33], ph: 5, dark: .5, card: [0, 1.38, 3.9], glow: [.9, 2.3, 5.6, '#ffd9ae', 2.2] }),
   body: k => { const r = k.bodies[0]; if (!r) return null; const o = k.base.p[r], p = { x: o.x + Math.sin(o.yaw) * .85, z: o.z + Math.cos(o.yaw) * .85 }, c = around(p, 2.9); return { cam: [[c[0].x, .75, c[0].z], [c[1].x, 1.05, c[1].z]], look: [[p.x, .3, p.z], [p.x, .3, p.z]], fov: [44, 38], ph: 5, dark: .4, fallen: [r], card: null, glow: [p.x + .5, 1.9, p.z + .4, '#ffb080', 6] }; },
   // somebody stays, and the Keys look at the view as well
@@ -50,7 +50,7 @@ const SHOTS = {
   seawide: k => k.n && at('sea', [[6.6, .6, 9.6], [5.2, .95, 8.2]], [[-1.4, 1.15, 0], [-1.5, 1.3, 0]], { fov: [34, 31], put: Object.fromEntries(k.on.map((r, i) => [r, [(i - (k.n - 1) / 2) * .86, (i % 2) * .5 - .25, [8, -9, 3, 7, 12][i], [9, -20, 14, 10, 2][i]]])), afloat: 1 }),
   roof: k => at('roof', [[1.9, 1.25, 2.9], [1.5, 1.35, 2.2]], [[-.6, 1.6, -3], [-.6, 2.5, -4]], { fov: [48, 46], arg: { meteors: k.E.e === 'betrayal' ? 24 : k.n ? 1 : 0 }, glow: [AT.roof + 1.7, 1.5, .7, '#ffcf98', 1.3] }),
   roofdawn: k => at('roof', [[2.3, .85, .9], [1.9, .8, .6]], [[.3, .9, -1.6], [.2, 1.2, -2.4]], { fov: [44, 40], arg: { dawn: 1 }, glow: [AT.roof + 1.7, 1.5, .2, '#ffcf98', 1.3] }),
-  control: k => at('control', [[1.15, 1.42, 5.6], [.55, 1.45, 3.9]], [[.9, 1.6, -2], [.5, 2.2, -6]], { fov: [46, 42], arg: { alive: k.n > 0, blip: k.n ? 0 : 5.6, day: k.n ? 'SPLASHDOWN' : 'DAY 40' } }),
+  control: k => at('control', [[1.15, 1.42, 5.6], [.55, 1.45, 3.9]], [[.9, 1.6, -2], [.5, 2.2, -6]], { fov: [46, 42], arg: { alive: k.n > 0, blip: k.n ? 0 : 5.6, day: k.n ? 'SPLASHDOWN 2026' : 'DAY 40' } }),
   candles: k => at('wall', [[-3.6, 1.7, 4.3], [-1.8, 1.75, 3.9]], [[-.5, 1.45, -2], [.3, 1.5, -2]], { fov: [48, 44], arg: { lost: k.lost }, put: Object.fromEntries(k.on.map((r, i) => [r, [(i - (k.n - 1) / 2) * .95 + .5, .3 + (i % 2) * .3, (i - (k.n - 1) / 2) * .6, -2]])), still: 1 }),
   portrait: k => { const r = k.lost[k.rnd() * k.lost.length | 0], x = (ROLES.indexOf(r) - 2) * 1.7; return r && at('wall', [[x + .9, 1.3, .1], [x + .35, 1.5, -.25]], [[x, 1.5, -2], [x, 1.62, -2]], { fov: [42, 36], arg: { lost: k.lost } }); },
   door: k => { const r = k.home(k.s.cam) ? k.s.cam : k.home('mateo') ? 'mateo' : k.on[0], x = k.E.e === 'extra' && k.E.sixth; return (x || r) && at('home', [[-.75, 1.3, 3.9], [-.2, 1.4, 2.5]], [[.25, 1.3, -2.4], [.55, 1.35, -3]], { fov: [46, 40], arg: { open: 1, at: .9 }, put: { [x || r]: [.62, -3.9, .2, 3] }, go: { [x || r]: [.62, -2.5] }, acts: [[x || r, 4.3, x ? 'still' : 'lookup']], glow: [AT.home - .4, 2, -.6, '#ffc890', 1.2] }); },
@@ -103,7 +103,8 @@ export class Outro {
     for (let i = C.length - 1; i > 0; i--) { const j = this.rnd() * (i + 1) | 0;[C[i], C[j]] = [C[j], C[i]]; } this.shots = [...A, title, ...C, ...B.slice(2)].map((q, i) => ({ ...q, a: CUT[i], b: CUT[i + 1] })); this.stop = END;
     const w = this.o.after ?? (E.after || (this.rnd() < .5 ? 'any' : 'none')); if (w !== 'none') { const n = w === 'any' ? Object.keys(AFTER).filter(a => AFTER[a].when(k)) : [w], id = n[this.rnd() * n.length | 0], a = AFTER[id]; if (a) { this.shots.push({ ...a.shot(k), id: 'after:' + id, a: END + 1.1, b: END + 1.1 + a.d, cues: a.cues, after: 1 }); this.stop = END + 1.1 + a.d; } }
   }
-  picture(S, r) { const v = this.v, f = v.film; v.film = null; v.post.grade(); const c = v.photo(S, r); v.film = f; v.post.grade(...LOOK[this.end.e]); return c; }
+  // printed during the film: without the sets, the colours and the things that float in it
+  picture(S, r) { const v = this.v, f = v.film, L = [this.sets.photo, this.sets.mugs, ...Object.values(this.sets.g)].filter(o => o?.visible); v.film = null; v.post.grade(); for (const o of L) o.visible = false; const c = v.photo(S, r); for (const o of L) o.visible = true; v.film = f; v.post.grade(...LOOK[this.end.e]); return c; }
   info() { return this.shots.map(q => `${q.a.toFixed(1)} ${q.id}${q.line ? ': ' + q.line : ''}`); }
   // ---- the layers on top of the picture
   dom() {

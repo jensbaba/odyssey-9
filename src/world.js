@@ -49,7 +49,7 @@ const S = (id, x, z, label) => ({ id, x, z, label });
 export const STATIONS = [
   S('pilot', 0, -36.6, 'Flight console'), S('radio', 3.7, -34, 'Radio desk'), S('cams', -7.7, -24, 'Camera desk'), S('ventctl', -5.2, -21.3, 'Vent control'),
   S('navcomp', 7.7, -24, 'Navigation computer'), S('uplink', 5, -26.7, 'Uplink'), S('tripod', 0, -4.5, 'Tripod'), S('window', 0, -36.2, 'Jupiter window'), S('hubpanel', 4, -12.6, 'Galley panel'),
-  S('locker', -8.6, 3, "Mateo's locker"), S('bunk', -4.2, 2.2, 'Bunk'), S('medcab', 8.7, 5, 'Medical cabinet'), S('o2a', 6.4, 8.6, 'Oxygen canister A'),
+  S('locker', -8.6, 3.9, "Mateo's locker"), S('bunk', -4.2, 2.2, 'Bunk'), S('medcab', 8.7, 5, 'Medical cabinet'), S('o2a', 6.4, 8.6, 'Oxygen canister A'),
   S('fuel', -6.6, 17.6, 'Fuel pump'), S('relay', 6.6, 17.4, 'Release relay'), S('breaker', 4.6, 24.6, 'Breaker wall'), S('coolant', -4.6, 15.5, 'Coolant valve'), S('reactor', 0, 22.4, 'Reactor'),
   S('gun', -4, 42.6, 'Gatling rack'), S('sample', 3.6, 42.6, 'Specimen cases'), S('o2b', 8.6, 42.4, 'Oxygen canister B'), S('winch', 2.9, 35.3, 'Cargo winch'),
   S('airlock', 13.7, 38, 'Airlock cycle'), S('lever', -13.4, 35.4, 'Manual clamp lever'), S('clamps', -13.4, 40.6, 'Clamp authorisation'), S('load', -16.2, 36.2, 'Oxygen intake'), S('stow', -18, 40, 'Stowage hatch'), S('launch', -22.3, 38, 'Craft controls'),
@@ -59,6 +59,8 @@ export const STATIONS = [
   S('h_mast', 104, -14.4, 'Antenna mast'), S('h_hatch', 122, 13.5, 'Outer hatch'), S('h_vent', 112, 7.8, 'Heat vent'),
   S('e_wreck', 241, -19.8, 'Old capsule'), S('e_vent', 222, -23.3, 'Ice vent'), S('e_flag', 214, 12, 'Safety line'), S('e_crater', 245, 13, 'Crater'),
 ];
+// The row of lockers in Crew Quarters, left to right. The ones without a name stay shut
+export const ROW = [null, 'case', 'mateo', 'joe', 'speed', 'kreek', null, null], LOCKERS = Object.fromEntries(ROW.map((r, i) => [r, { x: -8.6, z: 5.1 - i * .6 }]).filter(q => q[0]));
 export const STATION = Object.fromEntries(STATIONS.map(s => [s.id, s]));
 // The surface is not flat. Height is only for the eyes: walking stays on the plane. Around things that stand there the ground is level
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, nz = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b; };

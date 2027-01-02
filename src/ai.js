@@ -1,7 +1,7 @@
 // Crew minds. A bot never reads hidden state: it perceives, remembers, doubts, then scores its options and acts.
-import { ROLES, LINES } from './story.js';
+import { ROLES, LINES, URGENT } from './story.js';
 import { accuse } from './drama.js';
-import { STATION, ROOM, ROOMS, DOORS, VENTS, CAMS, roomAt, zoneOf, slide, sight, findPath, walk } from './world.js';
+import { STATION, LOCKERS, ROOM, ROOMS, DOORS, VENTS, CAMS, roomAt, zoneOf, slide, sight, findPath, walk } from './world.js';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), ang = (a, b) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
 const adiff = (a, b) => { let d = (a - b) % 6.28319; if (d > 3.14159) d -= 6.28319; if (d < -3.14159) d += 6.28319; return d; };
 //               courage care skill  calm  talk
@@ -16,7 +16,7 @@ function born(S, p) {
   for (const r of ROLES) p.ai.trust[r] = S.s.mode === 'joe' ? .6 + S.rnd() * .25 : S.s.p[r].j === 'joe' ? .45 + S.rnd() * .2 : .8 + S.rnd() * .2; p.ai.trust[p.r] = 1;
 }
 const ge = (S, p, k, side) => p.ge = [k, +S.s.t.toFixed(2), side ?? (S.rnd() < .5 ? -1 : 1)];
-const talk = (S, p, key, gap = 7, vars) => { const a = p.ai; if (S.s.t - a.said < gap || S.s.t - (S.s.radio?.t || -9) < 1.6) return; a.said = S.s.t; S.say(p.r, key, vars); };
+const talk = (S, p, key, gap = 7, vars) => { const a = p.ai; if (S.s.t - a.said < gap || !S.free(URGENT[key] || 0)) return; a.said = S.s.t; S.say(p.r, key, vars); };
 
 function perceive(S, p, a, shut) {
   const s = S.s, T = s.t, fov = q => dist(p, q) < 3 || Math.abs(adiff(p.yaw, ang(p, q))) < 1.5, sees = (q, R) => dist(p, q) < R && fov(q) && sight(p.x, p.z, q.x, q.z, shut);
@@ -32,7 +32,7 @@ function perceive(S, p, a, shut) {
       if (k.calm) doubt *= .3; if (S.rnd() < doubt) { a.known[k.id] = 1; talk(S, p, 'mimic', 2, { n: k.mimic }); } else { a.saw[k.mimic] = { x: k.x, z: k.z, t: T, st: 'ok' }; a.lure = k.id; continue; }
     }
     const fresh = !a.keys[k.id] || T - a.keys[k.id].t > 6; a.keys[k.id] = { x: k.x, z: k.z, t: T, st: k.mimic && k.calm ? 'calm' : k.st, live: true }; const where = roomAt(k.x, k.z)?.id; if (where) a.rooms[where] = Math.min(1, (a.rooms[where] || 0) + .12); // that room was bad last time
-    if (fresh) { a.react = T + (.15 + (1 - a.calm) * .5) * (.6 + S.rnd()); if (!traitor(S, p)) { talk(S, p, 'sight', 9); if (dist(p, k) < 8 && S.rnd() < .3 * (1.3 - a.calm)) { a.freeze = T + .35 + S.rnd() * .6; ge(S, p, 'startle'); } else if (S.rnd() < .5) ge(S, p, 'point'); } }
+    if (fresh) { a.react = T + (.15 + (1 - a.calm) * .5) * (.6 + S.rnd()); if (!traitor(S, p)) { talk(S, p, 'sight', 9, { at: k }); if (dist(p, k) < 8 && S.rnd() < .3 * (1.3 - a.calm)) { a.freeze = T + .35 + S.rnd() * .6; ge(S, p, 'startle'); } else if (S.rnd() < .5) ge(S, p, 'point'); } }
     // a Key that walks straight past somebody is evidence
     if (p.j !== 'joe' && !s.joeTurned && !k.mimic && !k.hidden && k.st !== 'chase' && k.st !== 'latched' && k.st !== 'stunned') for (const r of a.watch) if ((s.mode === 'joe' || known(S, r)) && dist(k, s.p[r]) < 3.5 && Math.abs(adiff(k.yaw, ang(k, s.p[r]))) < 1.2) suspect(S, p, r, .025);
   }
@@ -53,7 +53,7 @@ function listen(S, p, a) {
     if (['help', 'down'].includes(m.key)) { if (believe > .3) a.help = { r: m.from, x: m.x, z: m.z, t: s.t, w: believe, down: m.key === 'down' }; else if (seen && m.fake && a.talk > .5) S.say(p.r, 'mimic', { n: m.from }); }
     if (m.key === 'sight' && m.room) a.rooms[m.room] = Math.min(1, (a.rooms[m.room] || 0) + .35 * believe);
     if (['follow', 'go', 'split'].includes(m.key) && s.p[m.from]?.human && dist(p, m) < (m.key === 'go' ? 99 : 16)) { // orders from a player: weighed, not obeyed blindly
-      const yes = believe > .4 && !(traitor(S, p) && S.hot && S.rnd() < .6) && a.fear < .5; if (yes) a.order = { k: m.key, r: m.from, t: s.t + (m.key === 'follow' ? 45 : 60) }; if (!yes || S.rnd() < .7) S.tell(p.r, S.line(p.r, yes ? 'ack' : 'refuse'), .6 + S.rnd() * 1.4); if (yes) ge(S, p, 'nod');
+      const yes = believe > .4 && !(traitor(S, p) && S.hot && S.rnd() < .6) && a.fear < .5; if (yes) a.order = { k: m.key, r: m.from, t: s.t + (m.key === 'follow' ? 45 : 60) }; if (!yes || S.rnd() < .7) S.tell(p.r, S.line(p.r, yes ? 'ack' : 'refuse'), .6 + S.rnd() * 1.4, { max: 3 }); if (yes) ge(S, p, 'nod');
     }
     if (m.key === 'sight' && believe > .3) a.keys['r' + m.from] = { x: m.x, z: m.z, t: s.t - 5, st: 'rumour', live: false };
   }
@@ -110,13 +110,14 @@ function options(S, p, a) {
     const ab = S.aboard().length, inCraft = roomAt(p.x, p.z)?.id === 'craft';
     if (inCraft && ab > S.seats() && !s.launch) { const vol = lifeline.filter(q => q.ai && S.aboard().includes(q)).every(q => q.ai.care * (q.j === 'joe' ? .2 : 1) <= a.care); if (vol) { const c = s.item.o2a ? 'x5' : s.item.o2b ? 'x6' : null, t = c && S.phase.tasks.find(t => t.id === c); if (c && left > 75 && !s.done[c]) add('seat', 1.4, { go: STATION[t.st], st: t.st, run: true, task: t }); else if (left < 45) add('stay', 1.5, { go: { x: -14, z: 38 }, run: true, say: 'stay' }); } }
     if (ready && inCraft && !s.launch && ab <= S.seats()) { const missing = lifeline.filter(q => !S.aboard().includes(q) && q.ai?.plan?.id !== 'stay' && (q.st === 'ok' || left > 80)), pilot = p.j === 'kreek' || !S.aboard().some(q => q.j === 'kreek' && q.st === 'ok'), first = S.aboard().filter(q => q.ai && q.st === 'ok')[0] === p || p.j === 'kreek'; s.readyT ??= T; const wait = T - s.readyT, ill = missing.every(q => !q.human), patience = !ill ? 24 : near.some(k => dist(p, k) < 7) && wait > 12 ? 300 : wait > (missing.some(q => q.st === 'ok') ? 42 : 24) ? 300 : 34; /* waiting for everybody can cost everybody */ if (pilot && first && (!missing.length || left < patience)) if (!s.rolled && left > 30) { S.act(p.r, 'roll'); s.countT = T + 8; } else if (T > (s.countT || 0)) add('launch', 1.6, { go: STATION.launch, st: 'launch' }); }
-    if (s.launch > 0 && !s.sys.relay && !s.lever && !joe && !(p.j === 'case' && S.J('mateo').human && s.launch > 6)) { const order = S.doomed(p) ? 14 : { mateo: 11, case: 8, kreek: 5, speed: 4 }[p.r] ?? 3; if (s.launch < order || (s.leverNote && a.care > .6)) add('lever', 1.45 + a.care * .2, { go: STATION.lever, st: 'lever', run: true }); }
+    if (s.launch > 0 && !s.sys.relay && !s.lever && !joe && !(p.j === 'case' && S.J('mateo').human && s.launch > 6)) { const order = S.doomed(p) ? 14 : { mateo: 11, case: 8, kreek: 5, speed: 4 }[p.r] ?? 3; if (s.launch < order || (s.leverNote && a.care > .6)) add('lever', (S.doomed(p) ? 2 : 1.45) + a.care * .2, { go: STATION.lever, st: 'lever', run: true }); }
   }
-  if (p.j === 'mateo' && ev && s.cam === p.r && s.launch > 0 && a.saw[s.who.case] && dist(p, a.saw[s.who.case]) < 9 && !s.sys.relay) add('give', 1.75, { go: a.saw[s.who.case], act: () => S.act(p.r, 'ab', { i: 1 }) });
+  if (ev && s.done.x1 && !s.sys.relay && !s.lever && left > 30 && !S.alive().some(q => q !== p && q.st === 'ok')) { const t = S.phase.tasks.find(t => t.id === 'x4'); if (S.open(t)) add('x4', 1.7 - threat * .35, { go: STATION[t.st], st: t.st, task: t, run: true }); } // the last one cannot hold the latch and sit in the craft
+  if (p.j === 'mateo' && !S.doomed(p) && ev && s.cam === p.r && s.launch > 0 && a.saw[s.who.case] && dist(p, a.saw[s.who.case]) < 9 && !s.sys.relay) add('give', 1.75, { go: a.saw[s.who.case], act: () => S.act(p.r, 'ab', { i: 1 }) });
   if (S.doomed(p) && ev && !s.film && s.pt > s.fate && !s.launch) add('film', 1.3, { go: STATION.locker, run: true, say: 'film', reach: 1.3, act: () => { if (T > (a.filmT ||= T + 4)) s.film = 1; } }); // he promised his father those pictures
   // off the clock: talk to someone, look outside, check something twice
-  if (!S.hot && s.ph !== 3 && s.t > 8 && !hurry) { if (a.act && T > a.act.t) a.act = null; if (!a.act && T > (a.actNo || 0)) { a.actNo = T + 5 + S.rnd() * 12; const v = ROLES.filter(r => r !== p.r && a.saw[r] && !s.p[r].busy && dist(p, s.p[r]) < 16), z = zoneOf(p.x), spots = Object.values(STATION).filter(q => zoneOf(q.x) === z && dist(p, q) < 18 && !['launch', 'stow', 'load', 'lever', 'clamps'].includes(q.id)); if (v.length && S.rnd() < .3 + a.social * .5) { const w = S.pick(v), q = s.p[w], n = S.rnd() * 6.28; a.act = { k: 'chat', with: w, go: { x: q.x + Math.cos(n) * 1.3, z: q.z + Math.sin(n) * 1.3 }, t: T + 6 + S.rnd() * 7 }; } else if (spots.length) a.act = { k: 'look', go: S.pick(spots), t: T + 5 + S.rnd() * 8 }; if (a.act && S.rnd() < a.dawdle) a.act.first = 1; }
-    if (a.act) add('off', a.act.first ? .92 : .33, { go: a.act.go, loose: 1.1, chat: a.act.with }); }
+  if (!S.hot && s.ph !== 3 && s.t > 8 && !hurry) { if (a.act && T > a.act.t) a.act = null; if (!a.act && T > (a.actNo || 0)) { a.actNo = T + 5 + S.rnd() * 12; const v = ROLES.filter(r => r !== p.r && a.saw[r] && !s.p[r].busy && dist(p, s.p[r]) < 16), z = zoneOf(p.x), spots = Object.values(STATION).filter(q => zoneOf(q.x) === z && dist(p, q) < 18 && !['launch', 'stow', 'load', 'lever', 'clamps'].includes(q.id)); if (v.length && S.rnd() < .3 + a.social * .5) { const w = S.pick(v), q = s.p[w], n = S.rnd() * 6.28; a.act = { k: 'chat', with: w, go: { x: q.x + Math.cos(n) * 1.3, z: q.z + Math.sin(n) * 1.3 }, t: T + 6 + S.rnd() * 7 }; } else if (spots.length) a.act = { k: 'look', go: dist(p, LOCKERS[p.r]) < 14 && S.rnd() < .25 ? LOCKERS[p.r] : S.pick(spots), t: T + 5 + S.rnd() * 8 }; if (a.act && S.rnd() < a.dawdle) a.act.first = 1; }
+    if (a.act) add('off', a.act.first ? .92 : .33, { go: a.act.go, loose: a.act.go === LOCKERS[p.r] ? .4 : 1.1, chat: a.act.with }); }
   // nothing pressing: stay near someone you trust, look around, investigate if brave
   const buddy = ROLES.filter(r => r !== p.r && a.saw[r]?.st === 'ok' && s.p[r].st === 'ok').sort((x, y) => a.trust[y] - dist(p, a.saw[y]) / 40 - a.trust[x] + dist(p, a.saw[x]) / 40)[0];
   if (S.hot && buddy) add('stick', .3 + a.fear * .5 + (p.r === 'case' && buddy === 'mateo' ? .15 : 0) - (a.order?.k === 'split' ? .25 : 0), { go: { x: a.saw[buddy].x + Math.cos(ROLES.indexOf(p.r)) * 1.6, z: a.saw[buddy].z + Math.sin(ROLES.indexOf(p.r)) * 1.6 }, loose: 2.2 });
@@ -167,7 +168,7 @@ function reflex(S, p, a, shut) {
 function upkeep(S, p, a) { // slower habits
   const s = S.s, T = s.t; if (!S.hot) return;
   if (p.j === 'speed') {
-    if (T > a.camT) { a.camT = T + 7; if (s.loop < T) for (const k of s.k) if (!k.hidden && !k.mimic && CAMS.some(c => { const R = ROOM[c.room]; return k.x > R.x0 && k.x < R.x1 && k.z > R.z0 && k.z < R.z1; }) && S.rnd() < a.skill * .7) a.keys[k.id] = { x: k.x, z: k.z, t: T - 2, live: false, st: 'cam' }; if (s.ph === 4 && s.first && !a.alarm && Object.keys(a.keys).length) { a.alarm = 1; S.say(p.r, 'sight'); } }
+    if (T > a.camT) { a.camT = T + 7; if (s.loop < T) for (const k of s.k) if (!k.hidden && !k.mimic && CAMS.some(c => { const R = ROOM[c.room]; return k.x > R.x0 && k.x < R.x1 && k.z > R.z0 && k.z < R.z1; }) && S.rnd() < a.skill * .7) a.keys[k.id] = { x: k.x, z: k.z, t: T - 2, live: false, st: 'cam' }; if (s.ph === 4 && s.first && !a.alarm && Object.keys(a.keys).length) { a.alarm = 1; S.say(p.r, 'sight', { at: Object.values(a.keys)[0] }); } }
     if (p.cd[1] <= T && s.k.length && S.rnd() < .08) { const v = VENTS.filter(v => !(s.vents[v.id] > T)).sort((x, y) => Math.min(...S.alive().map(q => dist(q, x))) - Math.min(...S.alive().map(q => dist(q, y))))[0]; if (v) S.act(p.r, 'ab', { i: 1, arg: v.id }); }
   }
   if (p.j === 'kreek' && s.radio && s.radio.key === 'help' && T - s.radio.t < 12 && T - s.radio.t > 2 && p.cd[0] <= T && a.checked !== s.radio.t && S.rnd() < .12 * a.skill) { a.checked = s.radio.t; S.act(p.r, 'ab', { i: 0 }); }
