@@ -1,6 +1,6 @@
 // Authoritative simulation. All state lives in this.s as plain data, so it can be saved, sent and resumed on another device.
 import { PHASES, ROLES, LINES, INFO, TAPE, FAULTS, LOOKS } from './story.js'; import { plan, deal } from './plan.js';
-import { STATION, DOORS, DOOR, VENTS, VENT, ROOM, ROOMS, roomAt, zoneOf, slide, sight, findPath, walk, girth } from './world.js';
+import { STATION, LOCKERS, DOORS, DOOR, VENTS, VENT, ROOM, ROOMS, roomAt, zoneOf, slide, sight, findPath, walk, girth } from './world.js';
 import { think } from './ai.js'; import { drama, ask, cast, fixed, trouble, omen, calm, roll, extra, accuse, bond } from './drama.js';
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const angTo = (a, b) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
@@ -17,7 +17,7 @@ export class Sim {
     if (saved) { this.s = saved; this.ev = []; return; }
     const { seed = Date.now() % 1e9, humans = [], diff = 1, mode = 'classic', force = '' } = opt, jobs = deal(seed, mode), who = Object.fromEntries(ROLES.map(r => [jobs[r], r]));
     this.ev = [];
-    this.s = { seed, mode, force, who, said: {}, rs: seed | 0, t: 0, pt: 0, ph: 0, diff, p: {}, k: [], kid: 0, done: {}, prog: {}, doors: {}, vents: {}, loop: 0, entrance: null, noises: [], decoy: null, radio: null, sys: { o2: 0, relay: false }, stowed: null, launch: 0, lever: null, joeTurned: false, end: null, wait: 0, first: false, stats: {}, photos: [], cam: who.mateo, nextSpawn: 0, dark: 0, yell: null, item: { o2a: 1, o2b: 1 }, pick: {}, vote: null, fault: null, faultAt: 0, omenAt: 0, q: [], rollT: 0, tapes: [], looked: {}, incN: 0, inc: null, hurry: 0, blame: {}, cleared: {}, snap: null, know: {} };
+    this.s = { seed, mode, force, who, said: {}, rs: seed | 0, t: 0, pt: 0, ph: 0, diff, p: {}, k: [], kid: 0, done: {}, prog: {}, doors: {}, vents: {}, loop: 0, entrance: null, noises: [], decoy: null, radio: null, sys: { o2: 0, relay: false }, stowed: null, launch: 0, lever: null, joeTurned: false, end: null, wait: 0, first: false, stats: {}, photos: [], cam: who.mateo, nextSpawn: 0, dark: 0, yell: null, item: { o2a: 1, o2b: 1 }, pick: {}, vote: null, fault: null, faultAt: 0, omenAt: 0, q: [], rollT: 0, tapes: [], looked: {}, incN: 0, inc: null, hurry: 0, blame: {}, cleared: {}, snap: null, know: {}, lk: {} };
     for (const r of ROLES) this.s.know[r] = { t: 0, st: 'ok' };
     const at = [...TAPES]; for (let i = 0; i < 2; i++) { const [x, z] = at.splice(Math.floor(this.rnd() * at.length), 1)[0]; this.s.tapes.push({ x, z, got: 0 }); }
     for (const r of ROLES) this.s.p[r] = { r, j: jobs[r], human: humans.includes(r), x: 0, z: 0, yaw: 0, pitch: 0, mv: 0, hp: 100, st: 'ok', bleed: 0, grab: 0, mash: 0, stam: 1, carry: null, gun: false, ammo: 288, mag: 96, warm: 0, rl: 0, shot: false, film: 30, fire: false, cd: [0, 0, 0, 0, 0], light: true, crouch: false, busy: null, seen: 0, aboard: false, bash: 0, ai: null };
@@ -26,6 +26,11 @@ export class Sim {
   rnd() { let t = this.s.rs = (this.s.rs + 0x6D2B79F5) | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   pick(a) { return a[Math.floor(this.rnd() * a.length)]; }
   emit(k, o = {}) { if (k === 'radio' || k === 'line') this.heard(o.from, o.copy || o.fake); const { copy, fake, ...x } = o; this.ev.push({ k, ...x }); }
+  locker(r, on) { const s = this.s; if (!!s.lk[r] === !!on) return; if (on) s.lk[r] = 1; else delete s.lk[r]; this.emit('door', { x: LOCKERS[r].x, z: LOCKERS[r].z, on }); }
+  // A locker shuts when its owner walks away. The crew looks into its own while there is nothing to fear
+  lockers() {
+    for (const r in LOCKERS) { const p = this.s.p[r], d = p.st === 'ok' ? dist(p, LOCKERS[r]) : 99, work = r === 'mateo' && ROLES.some(q => this.s.p[q].busy?.id === 'locker'); if (work || (!p.human && d < .7 && !p.busy && !this.hot)) this.locker(r, 1); else if (d > 1.9 || (!p.human && (this.hot || d > 1.2))) this.locker(r, 0); }
+  }
   // What the crew knows about each other: when somebody was last heard, and whether a body was found. A copy or a fake call counts as a sign of life
   heard(r, lie) { const q = this.s.know[r]; if (!q || q.st === 'dead') return; q.t = this.s.t; if (lie && this.s.p[r].st === 'dead') q.st = 'ok'; }
   aware() {
@@ -58,7 +63,7 @@ export class Sim {
   noise(x, z, r, by) { this.s.noises.push({ x, z, r, by, t: this.s.t }); }
 
   enter(i) {
-    const s = this.s; s.q = []; s.ph = i; s.pt = 0; s.done = {}; s.prog = {}; s.wait = 0; s.fault = null; s.vote = null; s.faultAt = 22 + this.rnd() * 24; s.omenAt = 30 + this.rnd() * 30; s.k = i >= 5 ? s.k : []; s.snap = s.inc = null; s.incN = 0; s.hurry = 0; s.act = 0; const ph = this.phase; if (i < 5) s.dark = ph.dark || 0; if (i === 4) for (const r of ROLES) s.know[r].t = s.t;
+    const s = this.s; s.q = []; s.lk = {}; s.ph = i; s.pt = 0; s.done = {}; s.prog = {}; s.wait = 0; s.fault = null; s.vote = null; s.faultAt = 22 + this.rnd() * 24; s.omenAt = 30 + this.rnd() * 30; s.k = i >= 5 ? s.k : []; s.snap = s.inc = null; s.incN = 0; s.hurry = 0; s.act = 0; const ph = this.phase; if (i < 5) s.dark = ph.dark || 0; if (i === 4) for (const r of ROLES) s.know[r].t = s.t;
     if (ph.spawn) { const at = this.places(ph); for (const r of ROLES) { const p = s.p[r]; if (p.carry === 'box') p.carry = null; Object.assign(p, { ...at[r], pitch: 0, hp: 100, st: 'ok', grab: 0, busy: null, bleed: 0 }); if (p.ai) p.ai.plan = null; } }
     if (ph.id === 'tape') { s.dark = 1; while (s.k.length < 5) this.spawn(); this.emit('tape'); }
     if (ph.id === 'evac') {
@@ -94,6 +99,7 @@ export class Sim {
     for (const q of this.alive()) if (q !== p && q.st === 'down' && dist(p, q) < 1.7) o.push({ id: 'p:' + q.r, text: 'Revive ' + INFO[q.r].short, dur: 4, kind: 'hold', d: 0 });
     if (p.human) LOOKS.forEach(([x, z], i) => { const d = Math.hypot(p.x - x, p.z - z); if (d < 1.5 && !s.looked[p.r + i]) o.push({ id: 'n:' + i, text: 'Look', dur: .5, kind: 'hold', d: d + .6 }); });
     s.tapes.forEach((q, i) => { const d = dist(p, q); if (!q.got && p.human && d < 1.5) o.push({ id: 'f:' + i, text: 'Take the recording', dur: 1, kind: 'hold', d: d + .3 }); });
+    if (p.human && !this.hot && dist(p, LOCKERS[p.r]) < 1) o.push({ id: 'own', text: s.lk[p.r] ? 'Close your locker' : 'Open your locker', dur: .1, kind: 'hold', d: dist(p, LOCKERS[p.r]) + .5 });
     if (s.inc?.k === 'fire' && dist(p, s.inc) < 2.7) o.push({ id: 'fire', text: 'Put out the fire', dur: 2.5, kind: 'hold', d: .1 });
     for (const id in STATION) {
       const st = STATION[id], d = dist(p, st); if (d > 1.7) continue; const t = this.taskAt(p.r, id);
@@ -178,7 +184,7 @@ export class Sim {
   }
   act(r, a, x) {
     const s = this.s, p = s.p[r]; if (!p || p.st === 'dead' || p.st === 'gone') return false;
-    if (a === 'use') { const o = this.options(p).find(o => o.id === x && !o.no); if (o) p.busy = { id: x, t: 0, dur: o.dur, mini: o.kind !== 'hold' }; return !!o; }
+    if (a === 'use') { const o = this.options(p).find(o => o.id === x && !o.no); if (o?.id === 'own') this.locker(r, !s.lk[r]); else if (o) p.busy = { id: x, t: 0, dur: o.dur, mini: o.kind !== 'hold' }; return !!o; }
     if (a === 'stop') { p.busy = null; return; }
     if (a === 'done') { if (p.busy?.mini && p.busy.id === x) { p.busy = null; this.finish(p, x); } return; }
     if (a === 'mash') { if (p.grab && ++p.mash >= 9) { const k = s.k.find(k => k.id === p.grab); if (k) this.stun(k, 1.6); p.grab = 0; } return; }
@@ -314,7 +320,7 @@ export class Sim {
       if (p.gun) this.gun(p, dt); if (p.shot) { p.ammo -= dt * 22; p.mag -= dt * 22; this.noise(p.x, p.z, 26, r); for (const k of s.k) { const d = dist(p, k); if (d < 17 && angDiff(p.yaw, angTo(p, k)) < .09 + .5 / Math.max(d, .5) && sight(p.x, p.z, k.x, k.z, this.shut())) { k.hp -= 95 * dt; k.hidden = false; if (k.mimic) this.expose(k); if (k.st !== 'latched') { k.st = 'chase'; k.tgt = r; k.last = { x: p.x, z: p.z, t: s.t }; } } } } else p.fire = p.fire && p.ammo > 0 && p.gun;
       if (p.busy) { if (!this.options(p).some(o => o.id === p.busy.id && !o.no)) p.busy = null; else if (!p.busy.mini) { const h = this.alive().filter(q => q !== p && q.st === 'ok' && !q.busy && dist(p, q) < 1.9 && (q.ai?.plan?.id === 'assist' + p.r || (q.human && s.hurry))).length; p.busy.help = h; p.busy.t += dt * (1 + Math.min(2, h) * .6); if (p.busy.t >= p.busy.dur) { const id = p.busy.id; p.busy = null; this.finish(p, id); } } }
     }
-    this.aware(); for (const k of s.k) this.key(k, dt); s.k = s.k.filter(k => k.st !== 'dead'); this.apart(dt);
+    this.aware(); this.lockers(); for (const k of s.k) this.key(k, dt); s.k = s.k.filter(k => k.st !== 'dead'); this.apart(dt);
     // the slow ones stop strolling as soon as the players have nothing left to do
     if (!this.hot && s.ph < 4) { const H = this.alive().filter(p => p.human), T = ph.tasks.filter(t => t.who && !t.after.includes('*')); s.hurry = H.length && H.every(p => !this.tasksFor(p.r).some(t => t.who)) || T.filter(t => s.done[t.id]).length > T.length * .7 ? 1 : 0; }
     // gathering tasks

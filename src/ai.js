@@ -1,7 +1,7 @@
 // Crew minds. A bot never reads hidden state: it perceives, remembers, doubts, then scores its options and acts.
 import { ROLES, LINES } from './story.js';
 import { accuse } from './drama.js';
-import { STATION, ROOM, ROOMS, DOORS, VENTS, CAMS, roomAt, zoneOf, slide, sight, findPath, walk } from './world.js';
+import { STATION, LOCKERS, ROOM, ROOMS, DOORS, VENTS, CAMS, roomAt, zoneOf, slide, sight, findPath, walk } from './world.js';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), ang = (a, b) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
 const adiff = (a, b) => { let d = (a - b) % 6.28319; if (d > 3.14159) d -= 6.28319; if (d < -3.14159) d += 6.28319; return d; };
 //               courage care skill  calm  talk
@@ -116,8 +116,8 @@ function options(S, p, a) {
   if (p.j === 'mateo' && ev && s.cam === p.r && s.launch > 0 && a.saw[s.who.case] && dist(p, a.saw[s.who.case]) < 9 && !s.sys.relay) add('give', 1.75, { go: a.saw[s.who.case], act: () => S.act(p.r, 'ab', { i: 1 }) });
   if (S.doomed(p) && ev && !s.film && s.pt > s.fate && !s.launch) add('film', 1.3, { go: STATION.locker, run: true, say: 'film', reach: 1.3, act: () => { if (T > (a.filmT ||= T + 4)) s.film = 1; } }); // he promised his father those pictures
   // off the clock: talk to someone, look outside, check something twice
-  if (!S.hot && s.ph !== 3 && s.t > 8 && !hurry) { if (a.act && T > a.act.t) a.act = null; if (!a.act && T > (a.actNo || 0)) { a.actNo = T + 5 + S.rnd() * 12; const v = ROLES.filter(r => r !== p.r && a.saw[r] && !s.p[r].busy && dist(p, s.p[r]) < 16), z = zoneOf(p.x), spots = Object.values(STATION).filter(q => zoneOf(q.x) === z && dist(p, q) < 18 && !['launch', 'stow', 'load', 'lever', 'clamps'].includes(q.id)); if (v.length && S.rnd() < .3 + a.social * .5) { const w = S.pick(v), q = s.p[w], n = S.rnd() * 6.28; a.act = { k: 'chat', with: w, go: { x: q.x + Math.cos(n) * 1.3, z: q.z + Math.sin(n) * 1.3 }, t: T + 6 + S.rnd() * 7 }; } else if (spots.length) a.act = { k: 'look', go: S.pick(spots), t: T + 5 + S.rnd() * 8 }; if (a.act && S.rnd() < a.dawdle) a.act.first = 1; }
-    if (a.act) add('off', a.act.first ? .92 : .33, { go: a.act.go, loose: 1.1, chat: a.act.with }); }
+  if (!S.hot && s.ph !== 3 && s.t > 8 && !hurry) { if (a.act && T > a.act.t) a.act = null; if (!a.act && T > (a.actNo || 0)) { a.actNo = T + 5 + S.rnd() * 12; const v = ROLES.filter(r => r !== p.r && a.saw[r] && !s.p[r].busy && dist(p, s.p[r]) < 16), z = zoneOf(p.x), spots = Object.values(STATION).filter(q => zoneOf(q.x) === z && dist(p, q) < 18 && !['launch', 'stow', 'load', 'lever', 'clamps'].includes(q.id)); if (v.length && S.rnd() < .3 + a.social * .5) { const w = S.pick(v), q = s.p[w], n = S.rnd() * 6.28; a.act = { k: 'chat', with: w, go: { x: q.x + Math.cos(n) * 1.3, z: q.z + Math.sin(n) * 1.3 }, t: T + 6 + S.rnd() * 7 }; } else if (spots.length) a.act = { k: 'look', go: dist(p, LOCKERS[p.r]) < 14 && S.rnd() < .25 ? LOCKERS[p.r] : S.pick(spots), t: T + 5 + S.rnd() * 8 }; if (a.act && S.rnd() < a.dawdle) a.act.first = 1; }
+    if (a.act) add('off', a.act.first ? .92 : .33, { go: a.act.go, loose: a.act.go === LOCKERS[p.r] ? .4 : 1.1, chat: a.act.with }); }
   // nothing pressing: stay near someone you trust, look around, investigate if brave
   const buddy = ROLES.filter(r => r !== p.r && a.saw[r]?.st === 'ok' && s.p[r].st === 'ok').sort((x, y) => a.trust[y] - dist(p, a.saw[y]) / 40 - a.trust[x] + dist(p, a.saw[x]) / 40)[0];
   if (S.hot && buddy) add('stick', .3 + a.fear * .5 + (p.r === 'case' && buddy === 'mateo' ? .15 : 0) - (a.order?.k === 'split' ? .25 : 0), { go: { x: a.saw[buddy].x + Math.cos(ROLES.indexOf(p.r)) * 1.6, z: a.saw[buddy].z + Math.sin(ROLES.indexOf(p.r)) * 1.6 }, loose: 2.2 });

@@ -29,7 +29,7 @@ const SHOTS = {
   hall: k => ({ cam: [[0, 1.1, 12.6], [0, 1.25, 9.4]], look: [[0, 1.3, 0], [0, 1.35, 0]], fov: [40, 36], ph: 6, dark: .35, keys: [[.15, -.2, .1, 5.6], [-.45, -1.6, -.4, 3.4, 1]], glow: [0, 2, 3.5, '#ff4a20', 8] }),
   mugs: k => ({ cam: [[3.8, 1.2, -4.0], [2.9, 1.3, -4.9]], look: [[-2.6, 1.75, -9], [-2.9, 1.95, -9.4]], fov: [48, 44], ph: 5, dark: .45, mugs: [0, 1.5, -7.2, 1.9], glow: [-1.5, 2.3, -7, '#ffb07a', 7] }),
   bridge: k => ({ cam: [[.9, 1.35, -31.4], [.3, 1.5, -33.4]], look: [[-.3, 1.6, -40], [-.8, 1.9, -40]], fov: [46, 42], ph: 5, dark: .6, mugs: [0, 1.5, -35, 1.2], glow: [0, 2.3, -36.4, '#ff9a60', 6] }),
-  lastlight: k => ({ cam: [[-3.6, 1.25, 7.4], [-4.5, 1.3, 6.5]], look: [[-9.3, 1.35, 2.9], [-9.3, 1.35, 2.9]], fov: [42, 37], ph: 5, dark: .7, card: k.home('mateo') ? null : [-7.3, 1.45, 4.5], glow: [-7.6, 2.1, 4, '#ffd0a0', 7] }),
+  lastlight: k => ({ cam: [[-3.6, 1.25, 7.4], [-4.5, 1.3, 6.5]], look: [[-9.3, 1.35, 3.6], [-9.3, 1.35, 3.7]], fov: [42, 37], ph: 5, dark: .7, card: k.home('mateo') ? null : [-7.3, 1.45, 4.5], glow: [-7.6, 2.1, 4, '#ffd0a0', 7] }),
   photofloat: k => ({ cam: [[.35, 1.35, 5.7], [.15, 1.38, 5.15]], look: [[0, 1.4, 3], [0, 1.4, 3]], fov: [38, 33], ph: 5, dark: .5, card: [0, 1.38, 3.9], glow: [.9, 2.3, 5.6, '#ffd9ae', 2.2] }),
   body: k => { const r = k.bodies[0]; if (!r) return null; const o = k.base.p[r], p = { x: o.x + Math.sin(o.yaw) * .85, z: o.z + Math.cos(o.yaw) * .85 }, c = around(p, 2.9); return { cam: [[c[0].x, .75, c[0].z], [c[1].x, 1.05, c[1].z]], look: [[p.x, .3, p.z], [p.x, .3, p.z]], fov: [44, 38], ph: 5, dark: .4, fallen: [r], card: null, glow: [p.x + .5, 1.9, p.z + .4, '#ffb080', 6] }; },
   // somebody stays, and the Keys look at the view as well

@@ -31,6 +31,7 @@ No build step. Serve the folder over HTTP, for example `npm start`, and open the
 
 ## Credits
 Characters and Keys are adapted from [Jupiter 2011 incident](https://sketchfab.com/3d-models/jupiter-2011-incident-1715713a6ad24dccb801740a358b6d0d) by [MostafaHeshamOfficial](https://sketchfab.com/MostafaHeshamOfficial), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: split into separate models, hidden arms and backpacks rebuilt, CaseOh recoloured, simplified, skeletons added.
+The photo in Mateo's locker carries the mark of its maker, @vvs.efx.
 Three.js and PeerJS are MIT licensed. B612 uses the SIL Open Font License.
 
 ## Closing film
